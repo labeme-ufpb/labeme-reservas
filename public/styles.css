@@ -2800,3 +2800,12 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
 #adminContent .panel-title:focus { outline: none; }
 /* v11.16: contador de reservas por dia nas listas de próximos dias */
 .agenda-day h3 .agenda-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; font-size: 11px; font-weight: 700; border-radius: 10px; background: var(--gray-100); color: var(--gray-700); vertical-align: 2px; }
+/* v11.18: semana em linhas de 1 hora; reserva aparece na hora em que começa, com faixa de continuação nas horas seguintes */
+.week-slot { min-height: 58px; }
+.week-event { flex: none; }
+.time-label { padding: 8px 6px; }
+.time-label span { opacity: .6; }
+.week-event.week-cont { flex-direction: row; align-items: center; gap: 6px; padding: 2px 8px; min-height: 20px; font-size: 10.5px; opacity: .8; border-left-style: dotted; }
+.week-event.week-cont span { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.week-event.week-cont em { font-style: normal; opacity: .75; white-space: nowrap; margin-left: auto; }
+@media (max-width: 760px) { .week-event.week-cont span { display: none; } .week-event.week-cont em { margin-left: 0; } }

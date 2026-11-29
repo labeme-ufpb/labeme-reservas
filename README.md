@@ -31,6 +31,10 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.18 (29/11/2026) — horários corretos na visão Semana
+- A visão Semana do calendário passa a usar linhas de 1 hora alinhadas ao relógio (07:00–08:00, 08:00–09:00…), em vez de blocos de 2 h a partir do início do turno — uma aula das 08:00–10:00 aparecia nas linhas "07:00–09:00" e "09:00–11:00".
+- Cada reserva/horário fixo aparece como cartão na hora em que começa, com o horário escrito (ex.: 09:00–12:00 · nome), e como faixa fina "até HH:MM" nas horas seguintes. Até 3 itens por célula; "+N" abre a lista daquele horário.
+
 ### v11.17 (27/11/2026) — lembrete da foto a cada entrada
 - Quem está sem foto de perfil vê o lembrete "Adicione uma foto de perfil" a cada entrada no sistema (uma vez por sessão: abrir o site/app de novo ou entrar depois de "Sair"). Deixa de aparecer quando a foto é salva.
 

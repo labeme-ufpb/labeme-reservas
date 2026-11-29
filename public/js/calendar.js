@@ -186,15 +186,16 @@ function weekStart(d) {
   return x;
 }
 function weekDays() { return window.db.settings.allowWeekends ? [0,1,2,3,4,5] : [0,1,2,3,4]; }
-// Blocos de 2 h dentro de cada turno configurado
+// v11.18: linhas de 1 hora, alinhadas ao relógio, dentro de cada turno configurado
+// (antes eram blocos de 2 h a partir do início do turno: uma aula das 08:00–10:00 aparecia em "07–09" e "09–11")
 function weekSlots() {
   const s = window.db.settings; const out = [];
+  const f = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   ['manha','tarde'].forEach(t => {
     const tr = turnoRange(t, s); if (!tr) return;
     let a = hhmmToMin(tr.start); const end = hhmmToMin(tr.end);
     while (a < end) {
-      const b = Math.min(a + 120, end);
-      const f = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      const b = Math.min((Math.floor(a / 60) + 1) * 60, end);   // até a próxima hora cheia
       out.push({ start: f(a), end: f(b), turno: t }); a = b;
     }
   });
@@ -208,17 +209,37 @@ function renderWeekGrid() {
   const cols = days.length;
   const head = `<div></div>` + days.map((d, i) => `<div class="${localISO(d) === today ? 'is-today' : ''}"><div class="wd">${names[i]}</div><div class="week-day-num ${localISO(d) === today ? 'today-marker' : ''}">${d.getDate()}</div></div>`).join('');
   let body = '';
-  weekSlots().forEach((slot, idx, arr) => {
+  const slots = weekSlots();
+  const MAX_ITEMS = 3;
+  slots.forEach((slot, idx, arr) => {
     const gap = idx > 0 && arr[idx - 1].turno !== slot.turno;
-    body += `<div class="time-label ${gap ? 'gap' : ''}">${slot.start}<br>${slot.end}</div>`;
+    // primeira linha do turno: também mostra (como início) o que começou antes do turno
+    const turnoFirst = idx === 0 || gap;
+    body += `<div class="time-label ${gap ? 'gap' : ''}">${slot.start}<br><span>${slot.end}</span></div>`;
     days.forEach(d => {
       const iso = localISO(d);
-      const events = eventsOn(iso).filter(r => rangesOverlap(reservationRange(r), slot));
-      const fx = fixedEventsOn(iso).filter(f => rangesOverlap(f.b, slot));
-      const fxHtml = fx.slice(0, 2).map(f => `<div class="week-event ev-fixed" title="${escapeHtml(f.b.label)}"><strong>${icon('lock', 11)} ${escapeHtml(f.r.name)}</strong><small>${f.b.start}–${f.b.end} · ${escapeHtml(f.b.label)}</small></div>`).join('');
-      const ev = fxHtml + events.slice(0, Math.max(0, 2 - fx.length)).map(r => `<button class="week-event ${eventClassFor(r)}" onclick="event.stopPropagation();showResDetail('${r.id}')">
-          <strong>${escapeHtml(resourceName(r.resourceId))}${r.quantity > 1 ? ` ×${r.quantity}` : ''}</strong><small>${escapeHtml(shortName(userName(r.userId), 2))}</small></button>`).join('');
-      const more = events.length + fx.length > 2 ? `<button class="week-more" onclick="event.stopPropagation();showDayDetail('${iso}', eventsOn('${iso}'))">+${events.length + fx.length - 2}</button>` : '';
+      // cada item: começa nesta linha (cartão completo) ou continua de uma linha anterior (faixa fina)
+      const items = [];
+      fixedEventsOn(iso).filter(f => rangesOverlap(f.b, slot)).forEach(f => items.push({ fixed: f, range: f.b }));
+      eventsOn(iso).filter(r => rangesOverlap(reservationRange(r), slot)).forEach(r => items.push({ res: r, range: reservationRange(r) }));
+      items.forEach(it => { it.starts = turnoFirst || it.range.start >= slot.start; });
+      items.sort((a, b) => (a.starts - b.starts) || a.range.start.localeCompare(b.range.start));
+      const shown = items.slice(0, MAX_ITEMS);
+      const timeTxt = it => isMultiDay(it.res || {}) ? 'dia inteiro' : `${it.range.start}–${it.range.end}`;
+      const ev = shown.map(it => {
+        if (it.fixed) {
+          const f = it.fixed;
+          return it.starts
+            ? `<div class="week-event ev-fixed" title="${escapeHtml(f.r.name)} · ${f.b.start}–${f.b.end} · ${escapeHtml(f.b.label)}"><strong>${icon('lock', 11)} ${escapeHtml(f.r.name)}</strong><small>${f.b.start}–${f.b.end} · ${escapeHtml(f.b.label)}</small></div>`
+            : `<div class="week-event week-cont ev-fixed" title="${escapeHtml(f.r.name)} · ${f.b.start}–${f.b.end} (continuação)"><span>${escapeHtml(f.r.name)}</span><em>até ${f.b.end}</em></div>`;
+        }
+        const r = it.res, name = escapeHtml(resourceName(r.resourceId)) + (r.quantity > 1 ? ` ×${r.quantity}` : '');
+        return it.starts
+          ? `<button class="week-event ${eventClassFor(r)}" onclick="event.stopPropagation();showResDetail('${r.id}')" title="${name} · ${timeTxt(it)}">
+              <strong>${name}</strong><small>${timeTxt(it)} · ${escapeHtml(shortName(userName(r.userId), 2))}</small></button>`
+          : `<button class="week-event week-cont ${eventClassFor(r)}" onclick="event.stopPropagation();showResDetail('${r.id}')" title="${name} · ${timeTxt(it)} (continuação)"><span>${name}</span><em>até ${isMultiDay(r) ? 'o fim do dia' : it.range.end}</em></button>`;
+      }).join('');
+      const more = items.length > MAX_ITEMS ? `<button class="week-more" onclick="event.stopPropagation();onSlotClick('${iso}','${slot.start}','${slot.end}')">+${items.length - MAX_ITEMS}</button>` : '';
       body += `<div class="week-slot ${gap ? 'gap' : ''} ${iso < today ? 'past' : ''}" role="button" tabindex="0" aria-label="${fmtDateShort(iso)} ${slot.start} às ${slot.end}"
         onclick="onSlotClick('${iso}','${slot.start}','${slot.end}')" onkeydown="if(event.key==='Enter')onSlotClick('${iso}','${slot.start}','${slot.end}')">${ev}${more}</div>`;
     });
