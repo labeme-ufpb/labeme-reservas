@@ -2809,3 +2809,11 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
 .week-event.week-cont span { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .week-event.week-cont em { font-style: normal; opacity: .75; white-space: nowrap; margin-left: auto; }
 @media (max-width: 760px) { .week-event.week-cont span { display: none; } .week-event.week-cont em { margin-left: 0; } }
+/* v11.18.1: os itens ocupam a altura da linha; continuação emendada ao cartão de cima vira um bloco só */
+.week-event { flex: 1 1 auto; justify-content: flex-start; }
+.week-event.week-cont { align-items: flex-start; padding-top: 5px; }
+.week-event.join-down { margin-bottom: -7px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; position: relative; }
+.week-event.join-up { margin-top: -7px; border-top-left-radius: 0; border-top-right-radius: 0; border-left-style: solid; opacity: 1; position: relative; }
+.week-event.join-up.week-cont { padding-top: 7px; }
+.week-slot .ws-gap { min-height: 0; pointer-events: none; }
+.week-event.join-up.week-cont { min-height: 0; }

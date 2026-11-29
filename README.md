@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.18.1 (29/11/2026) — blocos contínuos na visão Semana
+- Na visão Semana, a reserva/aula ocupa a altura da linha e, quando é o único item da célula, emenda com as horas seguintes formando um bloco contínuo (08:00–10:00 = um bloco de duas linhas). Reservas que começam/terminam na meia hora ocupam a fração correspondente. Quando há mais de um item no horário, continua a faixa "até HH:MM".
+
 ### v11.18 (29/11/2026) — horários corretos na visão Semana
 - A visão Semana do calendário passa a usar linhas de 1 hora alinhadas ao relógio (07:00–08:00, 08:00–09:00…), em vez de blocos de 2 h a partir do início do turno — uma aula das 08:00–10:00 aparecia nas linhas "07:00–09:00" e "09:00–11:00".
 - Cada reserva/horário fixo aparece como cartão na hora em que começa, com o horário escrito (ex.: 09:00–12:00 · nome), e como faixa fina "até HH:MM" nas horas seguintes. Até 3 itens por célula; "+N" abre a lista daquele horário.

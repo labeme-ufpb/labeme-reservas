@@ -211,33 +211,55 @@ function renderWeekGrid() {
   let body = '';
   const slots = weekSlots();
   const MAX_ITEMS = 3;
-  slots.forEach((slot, idx, arr) => {
-    const gap = idx > 0 && arr[idx - 1].turno !== slot.turno;
+  // 1º passo: o que aparece em cada célula (linha de 1 h × dia)
+  const grid = slots.map((slot, idx, arr) => {
     // primeira linha do turno: também mostra (como início) o que começou antes do turno
-    const turnoFirst = idx === 0 || gap;
-    body += `<div class="time-label ${gap ? 'gap' : ''}">${slot.start}<br><span>${slot.end}</span></div>`;
-    days.forEach(d => {
+    const turnoFirst = idx === 0 || arr[idx - 1].turno !== slot.turno;
+    return days.map(d => {
       const iso = localISO(d);
-      // cada item: começa nesta linha (cartão completo) ou continua de uma linha anterior (faixa fina)
       const items = [];
-      fixedEventsOn(iso).filter(f => rangesOverlap(f.b, slot)).forEach(f => items.push({ fixed: f, range: f.b }));
-      eventsOn(iso).filter(r => rangesOverlap(reservationRange(r), slot)).forEach(r => items.push({ res: r, range: reservationRange(r) }));
+      fixedEventsOn(iso).filter(f => rangesOverlap(f.b, slot)).forEach(f => items.push({ key: `f:${f.r.id}:${f.b.id || f.b.start}`, fixed: f, range: f.b }));
+      eventsOn(iso).filter(r => rangesOverlap(reservationRange(r), slot)).forEach(r => items.push({ key: 'r:' + r.id, res: r, range: reservationRange(r) }));
       items.forEach(it => { it.starts = turnoFirst || it.range.start >= slot.start; });
       items.sort((a, b) => (a.starts - b.starts) || a.range.start.localeCompare(b.range.start));
-      const shown = items.slice(0, MAX_ITEMS);
-      const timeTxt = it => isMultiDay(it.res || {}) ? 'dia inteiro' : `${it.range.start}–${it.range.end}`;
+      return { iso, items, shown: items.slice(0, MAX_ITEMS) };
+    });
+  });
+  // v11.18.1: quando a célula tem um item só e a de cima/baixo também é o mesmo item, as duas se emendam
+  // e o bloco ocupa a hora inteira (a aula 08–10 vira um bloco contínuo de duas linhas)
+  const sameTurno = (i, j) => slots[j] && slots[i].turno === slots[j].turno;
+  const alone = (i, di, key) => { const c = grid[i] && grid[i][di]; return !!c && c.shown.length === 1 && c.items.length === 1 && c.shown[0].key === key; };
+  const timeTxt = it => isMultiDay(it.res || {}) ? 'dia inteiro' : `${it.range.start}–${it.range.end}`;
+  slots.forEach((slot, idx) => {
+    const gap = idx > 0 && slots[idx - 1].turno !== slot.turno;
+    body += `<div class="time-label ${gap ? 'gap' : ''}">${slot.start}<br><span>${slot.end}</span></div>`;
+    grid[idx].forEach(({ iso, items, shown }, di) => {
       const ev = shown.map(it => {
+        const solo = shown.length === 1 && items.length === 1;
+        const up = solo && !it.starts && sameTurno(idx, idx - 1) && alone(idx - 1, di, it.key);
+        const down = solo && sameTurno(idx, idx + 1) && alone(idx + 1, di, it.key);
+        const join = `${up ? ' join-up' : ''}${down ? ' join-down' : ''}`;
+        // item sozinho na célula: a altura acompanha a fração da hora ocupada (07:30–08:30 ocupa meia linha em cada hora)
+        const len = hhmmToMin(slot.end) - hhmmToMin(slot.start);
+        const before = solo && !isMultiDay(it.res || {}) ? Math.max(0, hhmmToMin(it.range.start) - hhmmToMin(slot.start)) / len : 0;
+        const after = solo && !isMultiDay(it.res || {}) ? Math.max(0, hhmmToMin(slot.end) - hhmmToMin(it.range.end)) / len : 0;
+        const wrap = html => !solo ? html
+          : (before > 0 ? `<div class="ws-gap" style="flex:${before.toFixed(3)} 1 0"></div>` : '')
+            + html.replace('class="week-event', `style="flex:${Math.max(0.25, 1 - before - after).toFixed(3)} 1 0" class="week-event`)
+            + (after > 0 ? `<div class="ws-gap" style="flex:${after.toFixed(3)} 1 0"></div>` : '');
+        return wrap((() => {
         if (it.fixed) {
           const f = it.fixed;
           return it.starts
-            ? `<div class="week-event ev-fixed" title="${escapeHtml(f.r.name)} · ${f.b.start}–${f.b.end} · ${escapeHtml(f.b.label)}"><strong>${icon('lock', 11)} ${escapeHtml(f.r.name)}</strong><small>${f.b.start}–${f.b.end} · ${escapeHtml(f.b.label)}</small></div>`
-            : `<div class="week-event week-cont ev-fixed" title="${escapeHtml(f.r.name)} · ${f.b.start}–${f.b.end} (continuação)"><span>${escapeHtml(f.r.name)}</span><em>até ${f.b.end}</em></div>`;
+            ? `<div class="week-event ev-fixed${join}" title="${escapeHtml(f.r.name)} · ${f.b.start}–${f.b.end} · ${escapeHtml(f.b.label)}"><strong>${icon('lock', 11)} ${escapeHtml(f.r.name)}</strong><small>${f.b.start}–${f.b.end} · ${escapeHtml(f.b.label)}</small></div>`
+            : `<div class="week-event week-cont ev-fixed${join}" title="${escapeHtml(f.r.name)} · ${f.b.start}–${f.b.end} (continuação)">${up ? '' : `<span>${escapeHtml(f.r.name)}</span><em>até ${f.b.end}</em>`}</div>`;
         }
         const r = it.res, name = escapeHtml(resourceName(r.resourceId)) + (r.quantity > 1 ? ` ×${r.quantity}` : '');
         return it.starts
-          ? `<button class="week-event ${eventClassFor(r)}" onclick="event.stopPropagation();showResDetail('${r.id}')" title="${name} · ${timeTxt(it)}">
+          ? `<button class="week-event ${eventClassFor(r)}${join}" onclick="event.stopPropagation();showResDetail('${r.id}')" title="${name} · ${timeTxt(it)}">
               <strong>${name}</strong><small>${timeTxt(it)} · ${escapeHtml(shortName(userName(r.userId), 2))}</small></button>`
-          : `<button class="week-event week-cont ${eventClassFor(r)}" onclick="event.stopPropagation();showResDetail('${r.id}')" title="${name} · ${timeTxt(it)} (continuação)"><span>${name}</span><em>até ${isMultiDay(r) ? 'o fim do dia' : it.range.end}</em></button>`;
+          : `<button class="week-event week-cont ${eventClassFor(r)}${join}" onclick="event.stopPropagation();showResDetail('${r.id}')" title="${name} · ${timeTxt(it)} (continuação)" aria-label="${name} · ${timeTxt(it)} (continuação)">${up ? '' : `<span>${name}</span><em>até ${isMultiDay(r) ? 'o fim do dia' : it.range.end}</em>`}</button>`;
+        })());
       }).join('');
       const more = items.length > MAX_ITEMS ? `<button class="week-more" onclick="event.stopPropagation();onSlotClick('${iso}','${slot.start}','${slot.end}')">+${items.length - MAX_ITEMS}</button>` : '';
       body += `<div class="week-slot ${gap ? 'gap' : ''} ${iso < today ? 'past' : ''}" role="button" tabindex="0" aria-label="${fmtDateShort(iso)} ${slot.start} às ${slot.end}"
