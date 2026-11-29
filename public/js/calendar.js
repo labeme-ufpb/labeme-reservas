@@ -170,7 +170,7 @@ function renderMonthGrid() {
     const label = `${d} — ${events.length} reserva(s)${fixed.length ? `, ${fixed.length} horário(s) fixo(s)` : ''}${closed ? ', laboratório fechado' : ''}`;
     cells += `<div class="day-cell ${iso === today ? 'today' : ''} ${closed ? 'weekend' : ''} ${past ? 'past' : ''}" role="button" tabindex="0" aria-label="${label}"
       onclick="onDayClick('${iso}')" onkeydown="if(event.key==='Enter')onDayClick('${iso}')">
-      <div class="day-num">${d}</div>
+      <div class="day-num">${d}</div>${iso === today ? '<span class="day-today-tag">Hoje</span>' : ''}
       ${events.length + fixed.length ? `<span class="day-dot-count">${events.length + fixed.length}</span>` : ''}
       <div class="day-events">${evHtml}${more}</div>
     </div>`;

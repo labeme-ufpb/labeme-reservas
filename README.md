@@ -31,6 +31,10 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.19 (29/11/2026) — mês com colunas fixas e hoje em destaque
+- Visão Mês: as 7 colunas têm sempre a mesma largura (antes encolhiam ou esticavam conforme o texto das reservas, e o cabeçalho ficava desalinhado); nomes longos terminam em "…".
+- O quadrado de hoje fica colorido (fundo azul-claro com contorno azul-marinho) e com a etiqueta "Hoje" (no celular, só a cor e o número).
+
 ### v11.18.1 (29/11/2026) — blocos contínuos na visão Semana
 - Na visão Semana, a reserva/aula ocupa a altura da linha e, quando é o único item da célula, emenda com as horas seguintes formando um bloco contínuo (08:00–10:00 = um bloco de duas linhas). Reservas que começam/terminam na meia hora ocupam a fração correspondente. Quando há mais de um item no horário, continua a faixa "até HH:MM".
 
