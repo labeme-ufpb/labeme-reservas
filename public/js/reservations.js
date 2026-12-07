@@ -36,10 +36,15 @@ function closeModal() {
    fica uma entrada extra no histórico do navegador. O "voltar" consome essa entrada e fecha a camada
    de cima, em vez de sair do aplicativo. Fechar pelo X/botões remove a entrada extra sozinho. */
 let _layerIgnorePops = 0;
+/* v11.22.1: UMA entrada de histórico POR camada, criada no toque que a abre ({labemeLayer: n} = n camadas).
+   Nunca recriamos entradas depois de um "voltar": o Chrome do Android pula entradas criadas sem toque
+   da pessoa, e era isso que fechava o app no 2º voltar (foto ampliada sobre a ficha). */
 function _modalShown() { return !!document.getElementById('modalOverlay')?.classList.contains('show'); }
-function anyLayerOpen() {
-  return !!document.getElementById('imgViewer') || !!document.querySelector('.crop-overlay') || _modalShown() || document.body.classList.contains('nav-open');
+function layerCount() {
+  return (document.getElementById('imgViewer') ? 1 : 0) + (document.querySelector('.crop-overlay') ? 1 : 0)
+    + (_modalShown() ? 1 : 0) + (document.body.classList.contains('nav-open') ? 1 : 0);
 }
+function anyLayerOpen() { return layerCount() > 0; }
 function closeTopLayer() {
   const viewer = document.getElementById('imgViewer');
   if (viewer) { viewer.click(); return true; }
@@ -49,26 +54,40 @@ function closeTopLayer() {
   if (document.body.classList.contains('nav-open')) { typeof closeMobileNav === 'function' ? closeMobileNav() : document.body.classList.remove('nav-open'); return true; }
   return false;
 }
-function _isLayerState(st) { return !!(st && st.labemeLayer); }
+function _layerDepth(st) { return (st && typeof st.labemeLayer === 'number') ? st.labemeLayer : (st && st.labemeLayer ? 1 : 0); }
 function syncLayerHistory() {
-  if (anyLayerOpen()) {
-    if (!_isLayerState(history.state)) { try { history.pushState({ labemeLayer: true }, '', location.href); } catch (_) {} }
-  } else if (_isLayerState(history.state)) {
-    // fechou pela interface: tira a entrada extra (sem disparar a navegação do app)
+  const c = layerCount(), d = _layerDepth(history.state);
+  if (c > d) {
+    // abriu camada(s): uma entrada para cada (ainda dentro do toque que abriu)
+    for (let i = d + 1; i <= c; i++) { try { history.pushState({ labemeLayer: i }, '', location.href); } catch (_) { break; } }
+  } else if (c < d) {
+    // fechou pelo X / tocando fora: tira as entradas que sobraram, sem trocar de tela
     _layerIgnorePops++;
-    try { history.back(); } catch (_) { _layerIgnorePops--; }
+    try { history.go(c - d); } catch (_) { _layerIgnorePops--; }
   }
 }
 let _layerSyncQueued = false;
 function queueLayerSync() {
   if (_layerSyncQueued) return;
   _layerSyncQueued = true;
-  setTimeout(() => { _layerSyncQueued = false; syncLayerHistory(); }, 0);   // depois de fechar+abrir no mesmo clique
+  // microtarefa: roda logo após o clique (ainda conta como toque) e depois de fechar+abrir no mesmo clique
+  Promise.resolve().then(() => { _layerSyncQueued = false; syncLayerHistory(); });
 }
 // registrado antes do roteamento do app.js: se o "voltar" for para uma camada, o app não troca de tela
 window.addEventListener('popstate', e => {
   if (_layerIgnorePops > 0) { _layerIgnorePops--; e.stopImmediatePropagation(); return; }
-  if (anyLayerOpen()) { e.stopImmediatePropagation(); closeTopLayer(); queueLayerSync(); }
+  const d = _layerDepth(e.state);
+  if (layerCount() > d) {
+    e.stopImmediatePropagation();
+    let guard = 6;
+    while (layerCount() > d && guard-- > 0) if (!closeTopLayer()) break;
+    return;
+  }
+  if (layerCount() < d) {
+    // chegou a uma entrada de camada que já foi fechada (ex.: menu fechado ao trocar de tela): segue voltando
+    _layerIgnorePops++;
+    setTimeout(() => { try { history.go(layerCount() - d); } catch (_) { _layerIgnorePops--; } }, 0);
+  }
 });
 function _initLayerWatch() {
   const mo = new MutationObserver(queueLayerSync);

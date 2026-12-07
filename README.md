@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.22.1 (07/12/2026) — correção do botão voltar no Android
+- Com a foto ampliada sobre a ficha da reserva, o 2º "voltar" fechava o app. Causa: o Chrome do Android pula, no "voltar", as entradas de histórico criadas sem toque da pessoa, e a entrada da ficha era recriada automaticamente depois do 1º voltar. Agora cada camada (ficha, foto, recorte, menu) cria a sua entrada no próprio toque que a abre, e nada é recriado depois. Trocas de tela automáticas (ao abrir o app, após entrar) também passam a substituir a entrada atual em vez de criar outra.
+
 ### v11.22 (07/12/2026) — botão voltar fecha janelas
 - No celular, o botão "voltar" agora fecha a janela aberta (reserva, usuário, formulários, confirmações), a foto ampliada, o recorte de foto e o menu lateral, em vez de sair do aplicativo. Com várias camadas (ex.: foto ampliada sobre a ficha), cada "voltar" fecha a de cima. Sem nada aberto, o "voltar" continua levando à tela anterior.
 

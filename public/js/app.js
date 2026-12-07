@@ -27,7 +27,12 @@ function showView(name, { push = true } = {}) {
     on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
   closeMobileNav();
-  if (push && location.hash !== '#' + name) { try { history.pushState(null, '', '#' + name); } catch (_) {} }
+  if (push && location.hash !== '#' + name) {
+    // v11.22.1: troca de tela sem toque da pessoa (ao abrir o app, após entrar) substitui a entrada atual;
+    // o Chrome do Android pula no "voltar" as entradas criadas sem toque, o que fazia o app fechar
+    const byUser = navigator.userActivation ? navigator.userActivation.isActive : true;
+    try { byUser ? history.pushState(null, '', '#' + name) : history.replaceState(null, '', '#' + name); } catch (_) {}
+  }
   renderView(name);
   const titles = { calendar: 'Calendário', resources: 'Equipamentos', stock: 'Estoque', myres: 'Minhas reservas', messages: 'Mensagens', tech: 'Painel técnico', admin: 'Coordenação', profile: 'Meu perfil', auth: 'Bem-vindo', painel: 'Hoje no LABEME' };
   document.title = `${titles[name]} · LABEME Reservas`;
