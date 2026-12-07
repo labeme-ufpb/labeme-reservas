@@ -31,6 +31,53 @@ function closeModal() {
   window._prefill = null;
   if (_lastFocus && document.contains(_lastFocus)) _lastFocus.focus({ preventScroll: true });
 }
+/* ---------- v11.22: botão "voltar" do celular fecha a janela aberta ----------
+   Enquanto houver uma camada aberta (janela/modal, foto ampliada, recorte de foto ou menu lateral),
+   fica uma entrada extra no histórico do navegador. O "voltar" consome essa entrada e fecha a camada
+   de cima, em vez de sair do aplicativo. Fechar pelo X/botões remove a entrada extra sozinho. */
+let _layerIgnorePops = 0;
+function _modalShown() { return !!document.getElementById('modalOverlay')?.classList.contains('show'); }
+function anyLayerOpen() {
+  return !!document.getElementById('imgViewer') || !!document.querySelector('.crop-overlay') || _modalShown() || document.body.classList.contains('nav-open');
+}
+function closeTopLayer() {
+  const viewer = document.getElementById('imgViewer');
+  if (viewer) { viewer.click(); return true; }
+  const crop = document.querySelector('.crop-overlay');
+  if (crop) { const c = crop.querySelector('[data-act="cancel"]'); c ? c.click() : crop.remove(); return true; }
+  if (_modalShown()) { window._confirmResolve ? window._confirmResolve(null) : closeModal(); return true; }
+  if (document.body.classList.contains('nav-open')) { typeof closeMobileNav === 'function' ? closeMobileNav() : document.body.classList.remove('nav-open'); return true; }
+  return false;
+}
+function _isLayerState(st) { return !!(st && st.labemeLayer); }
+function syncLayerHistory() {
+  if (anyLayerOpen()) {
+    if (!_isLayerState(history.state)) { try { history.pushState({ labemeLayer: true }, '', location.href); } catch (_) {} }
+  } else if (_isLayerState(history.state)) {
+    // fechou pela interface: tira a entrada extra (sem disparar a navegação do app)
+    _layerIgnorePops++;
+    try { history.back(); } catch (_) { _layerIgnorePops--; }
+  }
+}
+let _layerSyncQueued = false;
+function queueLayerSync() {
+  if (_layerSyncQueued) return;
+  _layerSyncQueued = true;
+  setTimeout(() => { _layerSyncQueued = false; syncLayerHistory(); }, 0);   // depois de fechar+abrir no mesmo clique
+}
+// registrado antes do roteamento do app.js: se o "voltar" for para uma camada, o app não troca de tela
+window.addEventListener('popstate', e => {
+  if (_layerIgnorePops > 0) { _layerIgnorePops--; e.stopImmediatePropagation(); return; }
+  if (anyLayerOpen()) { e.stopImmediatePropagation(); closeTopLayer(); queueLayerSync(); }
+});
+function _initLayerWatch() {
+  const mo = new MutationObserver(queueLayerSync);
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true });
+  const ov = document.getElementById('modalOverlay');
+  if (ov) mo.observe(ov, { attributes: true, attributeFilter: ['class'] });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _initLayerWatch); else _initLayerWatch();
+
 // Mantém o foco do teclado dentro do modal
 document.addEventListener('keydown', e => {
   if (e.key !== 'Tab' || !document.getElementById('modalOverlay')?.classList.contains('show')) return;

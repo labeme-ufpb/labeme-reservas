@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.22 (07/12/2026) — botão voltar fecha janelas
+- No celular, o botão "voltar" agora fecha a janela aberta (reserva, usuário, formulários, confirmações), a foto ampliada, o recorte de foto e o menu lateral, em vez de sair do aplicativo. Com várias camadas (ex.: foto ampliada sobre a ficha), cada "voltar" fecha a de cima. Sem nada aberto, o "voltar" continua levando à tela anterior.
+
 ### v11.21 (07/12/2026) — cores por vínculo
 - Cada vínculo tem uma cor: Graduação (azul), Graduação com vínculo (verde-água), Mestrado (roxo), Doutorado (vinho), Professor do Depto (azul-marinho cheio), Professor externo (cinza-azulado), Técnico-Adm. (verde), Externo à UFPB (laranja).
 - Coordenação › Usuários: etiqueta colorida do vínculo em cada pessoa (também no celular), anel da foto na mesma cor e uma legenda no topo com a quantidade de cada vínculo, que também filtra a lista ao tocar.
