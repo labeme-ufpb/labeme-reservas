@@ -31,6 +31,11 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.21 (07/12/2026) — cores por vínculo
+- Cada vínculo tem uma cor: Graduação (azul), Graduação com vínculo (verde-água), Mestrado (roxo), Doutorado (vinho), Professor do Depto (azul-marinho cheio), Professor externo (cinza-azulado), Técnico-Adm. (verde), Externo à UFPB (laranja).
+- Coordenação › Usuários: etiqueta colorida do vínculo em cada pessoa (também no celular), anel da foto na mesma cor e uma legenda no topo com a quantidade de cada vínculo, que também filtra a lista ao tocar.
+- Ficha da reserva: o vínculo do solicitante aparece com a mesma cor.
+
 ### v11.20 (07/12/2026) — cartões de reserva mais aproveitados
 - Nos cartões de reserva (Agenda, Minhas reservas, Painel técnico, Coordenação, lista de espera), a data ganhou destaque (bloco azul-marinho com dia da semana, dia e mês; dourado quando é hoje) e a miniatura do equipamento/espaço fica logo abaixo dela no celular (lado a lado no computador). As informações ocupam toda a largura restante, e o status e os botões ficam embaixo do texto. A miniatura, antes escondida no celular, agora aparece.
 

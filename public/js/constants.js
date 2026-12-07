@@ -5,7 +5,7 @@
 /* Versão do sistema: tem de ser igual a window.APP_BUILD no index.html.
    Se o navegador abriu uma página antiga guardada em cache (com scripts novos),
    recarrega uma vez buscando a página atualizada. */
-const APP_BUILD = '11.20';
+const APP_BUILD = '11.21';
 (function checkBuild() {
   try {
     if (window.APP_BUILD === APP_BUILD) {
@@ -29,6 +29,28 @@ const CATEGORY_LABELS = {
   externo: 'Externo à UFPB'
 };
 const CATEGORY_ORDER = ['graduacao','graduacao_vinculo','mestrado','doutorado','prof_depto','prof_externo','tecnico','externo'];
+/* v11.21: uma cor por vínculo, para reconhecer de relance (texto com contraste ≥ 4,5:1 sobre o fundo) */
+const CATEGORY_COLORS = {
+  graduacao:         { bg: '#E3EEFB', fg: '#1D4F91' },   // azul
+  graduacao_vinculo: { bg: '#DDF3F0', fg: '#0F5F58' },   // verde-água
+  mestrado:          { bg: '#EEE6FA', fg: '#5B2FA0' },   // roxo
+  doutorado:         { bg: '#FBE4EE', fg: '#8E1F52' },   // vinho
+  prof_depto:        { bg: '#092B4D', fg: '#FFFFFF', ring: '#092B4D' },   // azul-marinho cheio
+  prof_externo:      { bg: '#D5DEE8', fg: '#1F3A57' },   // cinza-azulado
+  tecnico:           { bg: '#E2F3E7', fg: '#1B6B35' },   // verde
+  externo:           { bg: '#FDECD9', fg: '#8F4A0C' }    // laranja
+};
+function categoryColor(cat) { return CATEGORY_COLORS[cat] || { bg: '#EEF1F5', fg: '#4A5A70' }; }
+function categoryPill(cat, extraCls = '') {
+  if (!cat || !CATEGORY_LABELS[cat]) return '';
+  const c = categoryColor(cat);
+  return `<span class="pill cat-pill ${extraCls}" style="background:${c.bg};color:${c.fg}">${escapeHtml(CATEGORY_LABELS[cat])}</span>`;
+}
+/* avatar com anel na cor do vínculo */
+function categoryAvatar(u, size = 'small') {
+  const c = categoryColor(u?.category);
+  return `<span class="cat-ring" style="--cat:${c.ring || c.fg}">${renderAvatar(u, size)}</span>`;
+}
 // "Graduação com vínculo": aluno de graduação com autonomia no laboratório. Só a coordenação atribui
 // (não aparece no cadastro) e, por padrão, tem aprovação automática das reservas.
 const STAFF_ONLY_CATEGORIES = ['graduacao_vinculo'];

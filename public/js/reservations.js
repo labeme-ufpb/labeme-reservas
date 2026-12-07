@@ -589,11 +589,11 @@ function showResDetail(id) {
       ${isOverdueReturn(r) ? `<div class="info-box danger">${icon('alert', 16)} <strong>Devolução atrasada</strong> — a foto de devolução ainda não foi enviada.</div>` : ''}
       ${reasonBox}
       <div class="res-requester">
-        ${u ? renderAvatar(u, 'medium') : ''}
+        ${u ? categoryAvatar(u, 'medium') : ''}
         <div class="res-requester-info">
           <div class="res-requester-label">Solicitante</div>
           <div class="res-requester-name">${escapeHtml(u?.name || 'Usuário removido')}</div>
-          <div class="res-requester-sub">${escapeHtml([CATEGORY_LABELS[u?.category], u?.institution].filter(Boolean).join(' · ') || '—')}</div>
+          <div class="res-requester-sub">${categoryPill(u?.category)}${u?.institution ? ` <span>${escapeHtml(u.institution)}</span>` : ''}${!u || (!CATEGORY_LABELS[u.category] && !u.institution) ? '—' : ''}</div>
           ${u?.advisor ? `<div class="res-requester-sub">Orientador(a): ${escapeHtml(u.advisor)}</div>` : ''}
         </div>
       </div>

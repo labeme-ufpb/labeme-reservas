@@ -5,7 +5,7 @@
    ============================================================ */
 
 let adminTab = 'pending';
-let adminResSearch = '', adminUserSearch = '';
+let adminResSearch = '', adminUserSearch = '', adminUserCat = 'all';
 let allResFilters = { status: 'all', from: '', to: '', q: '' };
 let reportPeriod = 'semester';
 
@@ -294,21 +294,28 @@ function exportResourcesCSV() {
 /* ---------------- Usuários ---------------- */
 function adminUsers() {
   const t = normalizeTxt(adminUserSearch);
-  const list = window.db.users.filter(u => !t || normalizeTxt([u.name, u.email, u.advisor, u.institution, CATEGORY_LABELS[u.category]].join(' ')).includes(t))
+  const byText = window.db.users.filter(u => !t || normalizeTxt([u.name, u.email, u.advisor, u.institution, CATEGORY_LABELS[u.category]].join(' ')).includes(t));
+  const list = byText.filter(u => adminUserCat === 'all' || (adminUserCat === 'none' ? !CATEGORY_LABELS[u.category] : u.category === adminUserCat))
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  // v11.21: legenda de cores por vínculo, que também filtra a lista
+  const catCount = k => byText.filter(u => k === 'none' ? !CATEGORY_LABELS[u.category] : u.category === k).length;
+  const chip = (k, label, c) => `<button type="button" class="cat-chip ${adminUserCat === k ? 'is-on' : ''}" aria-pressed="${adminUserCat === k}" onclick="adminUserCat='${k}';renderAdmin()" style="--chip-bg:${c.bg};--chip-fg:${c.fg}">${escapeHtml(label)} <b>${k === 'all' ? byText.length : catCount(k)}</b></button>`;
+  const legend = `<div class="cat-legend">${chip('all', 'Todos', { bg: '#ffffff', fg: '#092B4D' })}${CATEGORY_ORDER.filter(k => catCount(k) || adminUserCat === k).map(k => chip(k, CATEGORY_LABELS[k], categoryColor(k))).join('')}${catCount('none') ? chip('none', 'Sem vínculo', categoryColor('')) : ''}</div>`;
   const counts = {}; window.db.reservations.forEach(r => counts[r.userId] = (counts[r.userId] || 0) + 1);
   const actions = `<div class="input-icon">${icon('search', 16)}<input type="search" placeholder="Buscar usuário" value="${escapeHtml(adminUserSearch)}" oninput="adminUserSearch=this.value;debouncedAdmin()"></div>
     <button class="btn" onclick="exportUsersCSV()">${icon('download', 16)} CSV</button>
     <button class="btn dark" onclick="openCreateUserModal()">${icon('plus', 16)} Cadastrar</button>`;
   return panel('Usuários', `${window.db.users.length} contas · ${window.db.users.filter(u => u.active === false).length} desativadas`,
-    `<div class="panel-body table-wrap"><table class="data-table users-table">
+    `${legend}<div class="panel-body table-wrap"><table class="data-table users-table">
       <thead><tr><th class="col-av"></th><th>Nome</th><th class="col-cat">Categoria</th><th class="col-role">Papel</th><th class="col-adv">Orientador / instituição</th><th class="col-num">Reservas</th><th class="col-last">Último acesso</th><th class="col-edit"><span class="visually-hidden">Editar</span></th></tr></thead>
       <tbody>${list.map(u => {
         const role = (u.role === 'admin' ? '<span class="pill approved">Coordenação</span>' : u.role === 'technician' ? '<span class="pill completed">Técnico</span>' : 'Usuário') + (u.active === false ? ' <span class="pill denied">Desativado</span>' : '');
+        const staffPill = u.role === 'admin' ? '<span class="pill approved">Coordenação</span>' : u.role === 'technician' ? '<span class="pill completed">Técnico</span>' : '';
+        const mobileMeta = [categoryPill(u.category), staffPill, u.active === false ? '<span class="pill denied">Desativado</span>' : ''].filter(Boolean).join(' ') || 'Usuário';
         return `<tr class="clickable ${u.active === false ? 'row-muted' : ''}" onclick="openUserModal('${u.id}')">
-        <td class="col-av">${renderAvatar(u, 'small')}</td>
-        <td class="col-name"><strong>${escapeHtml(u.name)}</strong>${profileMissing(u).length ? ` <span class="pill pending" title="Falta: ${escapeHtml(profileMissing(u).join(', '))}">Cadastro incompleto</span>` : ''}<div class="small muted">${escapeHtml(u.email)}</div><div class="users-mobile-meta">${role}</div></td>
-        <td class="col-cat"><span class="pill auto">${escapeHtml(CATEGORY_LABELS[u.category] || '—')}</span></td>
+        <td class="col-av">${categoryAvatar(u, 'small')}</td>
+        <td class="col-name"><strong>${escapeHtml(u.name)}</strong>${profileMissing(u).length ? ` <span class="pill pending" title="Falta: ${escapeHtml(profileMissing(u).join(', '))}">Cadastro incompleto</span>` : ''}<div class="small muted">${escapeHtml(u.email)}</div><div class="users-mobile-meta">${mobileMeta}</div></td>
+        <td class="col-cat">${categoryPill(u.category) || '—'}</td>
         <td class="col-role">${role}</td>
         <td class="col-adv small">${escapeHtml(u.advisor || u.institution || '—')}</td>
         <td class="col-num">${counts[u.id] || 0}</td>

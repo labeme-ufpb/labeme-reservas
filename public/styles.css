@@ -2848,3 +2848,18 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
   .res-row-img { display: block; }
   .res-row-img.ph { display: grid; }
 }
+/* v11.21: cores por vínculo (categoria) na lista de usuários e na ficha da reserva */
+.cat-pill { border: 0; white-space: nowrap; }
+.cat-ring { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px var(--cat, transparent); }
+.cat-ring .user-avatar { box-shadow: none; }
+.cat-legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 4px; }
+.cat-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid transparent; background: var(--chip-bg); color: var(--chip-fg); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.cat-chip b { font-weight: 700; opacity: .8; }
+.cat-chip:hover { filter: brightness(.97); }
+.cat-chip.is-on { border-color: var(--chip-fg); box-shadow: 0 0 0 2px #fff inset; }
+.cat-chip:focus-visible { outline: 2px solid var(--labeme-navy); outline-offset: 2px; }
+.users-mobile-meta { display: none; flex-wrap: wrap; gap: 6px; align-items: center; }
+.res-requester-sub .cat-pill { margin-right: 6px; vertical-align: 1px; }
+.users-table .col-av { width: 52px; }
+@media (max-width: 1100px) { .users-mobile-meta { display: flex; margin-top: 6px; } .users-table .col-role { display: none; } }
+@media (max-width: 760px) { .cat-legend { padding: 10px 12px 2px; gap: 6px; } .cat-chip { font-size: 12px; padding: 4px 10px; } }
