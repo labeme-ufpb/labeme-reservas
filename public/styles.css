@@ -2863,3 +2863,24 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
 .users-table .col-av { width: 52px; }
 @media (max-width: 1100px) { .users-mobile-meta { display: flex; margin-top: 6px; } .users-table .col-role { display: none; } }
 @media (max-width: 760px) { .cat-legend { padding: 10px 12px 2px; gap: 6px; } .cat-chip { font-size: 12px; padding: 4px 10px; } }
+/* v11.23: Coordenação › Recursos no celular — cada recurso vira um cartão (nada fica fora da tela) */
+.res-admin-table .m-label { display: none; }
+@media (max-width: 760px) {
+  .res-admin-table, .res-admin-table tbody { display: block; width: 100%; }
+  .res-admin-table thead { display: none; }
+  .res-admin-table tr { display: grid; grid-template-columns: 52px max-content max-content minmax(0, 1fr) auto;
+    grid-template-areas: "img name name name act" "img loc loc loc act" "img st qty rules rules";
+    column-gap: 10px; row-gap: 5px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--gray-100, #eef1f5); }
+  .res-admin-table td { display: block; padding: 0; border: 0; min-width: 0; }
+  .res-admin-table .col-img { grid-area: img; align-self: start; }
+  .res-admin-table .col-name { grid-area: name; word-break: break-word; }
+  .res-admin-table .col-loc { grid-area: loc; color: var(--gray-600, #52606d); }
+  .res-admin-table .col-st { grid-area: st; }
+  .res-admin-table .col-qty { grid-area: qty; font-size: 12.5px; color: var(--gray-700, #3e4c59); white-space: nowrap; }
+  .res-admin-table .col-rules { grid-area: rules; font-size: 12.5px; }
+  .res-admin-table .col-act { grid-area: act; align-self: start; }
+  .res-admin-table .col-act .row-actions { flex-direction: column; gap: 6px; }
+  .res-admin-table .m-label { display: inline; color: var(--gray-500, #616e7c); }
+  .res-admin-table .m-hide { display: none; }
+  .res-admin-table .resource-thumb, .res-admin-table .resource-thumb-empty { width: 52px; height: 52px; }
+}

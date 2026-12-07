@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.23 (07/12/2026) — Recursos da Coordenação sem arrastar para o lado
+- No celular, a tabela de Coordenação › Recursos vira uma lista de cartões: foto à esquerda; nome, modelo/patrimônio e local; na última linha situação, quantidade e o que o recurso exige (técnico/foto); botões Editar e Excluir sempre visíveis à direita. No computador, a tabela continua igual.
+
 ### v11.22.1 (07/12/2026) — correção do botão voltar no Android
 - Com a foto ampliada sobre a ficha da reserva, o 2º "voltar" fechava o app. Causa: o Chrome do Android pula, no "voltar", as entradas de histórico criadas sem toque da pessoa, e a entrada da ficha era recriada automaticamente depois do 1º voltar. Agora cada camada (ficha, foto, recorte, menu) cria a sua entrada no próprio toque que a abre, e nada é recriado depois. Trocas de tela automáticas (ao abrir o app, após entrar) também passam a substituir a entrada atual em vez de criar outra.
 

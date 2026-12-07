@@ -111,19 +111,19 @@ function adminResources() {
     <button class="btn" onclick="openQrLabelsModal()">${icon('qr', 16)} Etiquetas QR</button>
     <button class="btn dark" onclick="openResourceModal()">${icon('plus', 16)} Adicionar</button>`;
   return panel('Recursos', `${window.db.resources.length} cadastrados · ${window.db.resources.filter(r => r.active).length} ativos · ${window.db.resources.filter(r => r.status === 'maintenance').length} em manutenção`,
-    `<div class="panel-body table-wrap"><table class="data-table">
-      <thead><tr><th></th><th>Nome</th><th>Local</th><th>Qtd</th><th>Regras</th><th>Situação</th><th class="right">Ações</th></tr></thead>
+    `<div class="panel-body table-wrap"><table class="data-table res-admin-table">
+      <thead><tr><th class="col-img"></th><th class="col-name">Nome</th><th class="col-loc">Local</th><th class="col-qty">Qtd</th><th class="col-rules">Regras</th><th class="col-st">Situação</th><th class="col-act right">Ações</th></tr></thead>
       <tbody>${list.map(r => {
         const img = safeImg(r.photo);
         const st = !r.active ? '<span class="pill denied">Inativo</span>' : r.status === 'maintenance' ? '<span class="pill maintenance">Manutenção</span>' : '<span class="pill approved">Disponível</span>';
         return `<tr>
-          <td>${img ? `<img src="${img}" class="resource-thumb" alt="" loading="lazy">` : `<div class="resource-thumb-empty">${icon('box', 16)}</div>`}</td>
-          <td><strong>${escapeHtml(r.name)}</strong><div class="small muted">${escapeHtml([r.model, r.patrimonio && 'Pat. ' + r.patrimonio].filter(Boolean).join(' · '))}</div></td>
-          <td class="small">${escapeHtml(r.location || '—')}</td>
-          <td>${r.totalQuantity || 1}</td>
-          <td class="small">${[r.requiresTechnicianPresence && 'Técnico', r.requiresReturnPhoto && 'Foto'].filter(Boolean).join(' · ') || '—'}</td>
-          <td>${st}</td>
-          <td class="right"><div class="row-actions">
+          <td class="col-img">${img ? `<img src="${img}" class="resource-thumb" alt="" loading="lazy">` : `<div class="resource-thumb-empty">${icon('box', 16)}</div>`}</td>
+          <td class="col-name"><strong>${escapeHtml(r.name)}</strong><div class="small muted">${escapeHtml([r.model, r.patrimonio && 'Pat. ' + r.patrimonio].filter(Boolean).join(' · '))}</div></td>
+          <td class="col-loc small">${escapeHtml(r.location || '—')}</td>
+          <td class="col-qty"><span class="m-label">Qtd </span>${r.totalQuantity || 1}</td>
+          <td class="col-rules small">${(() => { const rules = [r.requiresTechnicianPresence && 'Técnico', r.requiresReturnPhoto && 'Foto'].filter(Boolean).join(' · '); return rules ? `<span class="m-label">Exige: </span>${rules}` : '<span class="m-hide">—</span>'; })()}</td>
+          <td class="col-st">${st}</td>
+          <td class="col-act right"><div class="row-actions">
             <button class="icon-btn" title="Editar" aria-label="Editar ${escapeHtml(r.name)}" onclick="openResourceModal('${r.id}')">${icon('edit', 16)}</button>
             <button class="icon-btn danger" title="Excluir" aria-label="Excluir ${escapeHtml(r.name)}" onclick="deleteResource('${r.id}')">${icon('trash', 16)}</button>
           </div></td></tr>`;
