@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.20 (07/12/2026) — cartões de reserva mais aproveitados
+- Nos cartões de reserva (Agenda, Minhas reservas, Painel técnico, Coordenação, lista de espera), a data ganhou destaque (bloco azul-marinho com dia da semana, dia e mês; dourado quando é hoje) e a miniatura do equipamento/espaço fica logo abaixo dela no celular (lado a lado no computador). As informações ocupam toda a largura restante, e o status e os botões ficam embaixo do texto. A miniatura, antes escondida no celular, agora aparece.
+
 ### v11.19 (29/11/2026) — mês com colunas fixas e hoje em destaque
 - Visão Mês: as 7 colunas têm sempre a mesma largura (antes encolhiam ou esticavam conforme o texto das reservas, e o cabeçalho ficava desalinhado); nomes longos terminam em "…".
 - O quadrado de hoje fica colorido (fundo azul-claro com contorno azul-marinho) e com a etiqueta "Hoje" (no celular, só a cor e o número).

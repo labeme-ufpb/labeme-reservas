@@ -683,9 +683,20 @@ function renderMyReservations() {
 }
 
 /* Linha de reserva reutilizável (minhas reservas, técnico, admin) */
+/* v11.20: coluna da esquerda do cartão = data em destaque + miniatura do recurso logo abaixo (no celular);
+   no computador as duas ficam lado a lado. O resto do cartão fica livre para as informações. */
+function resRowLeadHtml(dateISO, res) {
+  const d = parseISO(dateISO), isToday = dateISO === todayISO();
+  const wd = isToday ? 'hoje' : d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  const mo = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+  const img = safeImg(res?.photo);
+  return `<div class="res-row-lead">
+      <div class="res-row-date${isToday ? ' is-today' : ''}"><span class="w">${wd}</span><span class="d">${d.getDate()}</span><span class="m">${mo}</span></div>
+      ${img ? `<img src="${img}" alt="" class="res-row-img" loading="lazy">` : `<div class="res-row-img ph">${icon('box', 18)}</div>`}
+    </div>`;
+}
 function reservationRow(r, { showUser = true, quick = false } = {}) {
   const res = getResource(r.resourceId);
-  const img = safeImg(res?.photo);
   const overdue = isOverdueReturn(r);
   const q = [];
   if (quick && canApproveReservations()) {
@@ -695,8 +706,7 @@ function reservationRow(r, { showUser = true, quick = false } = {}) {
     if (r.status === 'awaiting_return') q.push(`<button class="icon-btn success" title="Conferir devolução" aria-label="Conferir devolução" onclick="event.stopPropagation();completeReservation('${r.id}')">${icon('check', 16)}</button>`);
   }
   return `<div class="res-row ${overdue ? 'overdue' : ''}" role="button" tabindex="0" onclick="showResDetail('${r.id}')" onkeydown="if(event.key==='Enter')showResDetail('${r.id}')">
-    <div class="res-row-date"><span class="d">${parseISO(r.date).getDate()}</span><span class="m">${parseISO(r.date).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</span></div>
-    ${img ? `<img src="${img}" alt="" class="res-row-img" loading="lazy">` : `<div class="res-row-img ph">${icon('box', 20)}</div>`}
+    ${resRowLeadHtml(r.date, res)}
     <div class="res-row-main">
       <strong>${escapeHtml(res?.name || 'Recurso removido')}${r.quantity > 1 ? ` <span class="muted">×${r.quantity}</span>` : ''}</strong>
       <span class="small muted">${slotText(r)}${showUser ? ' · ' + escapeHtml(userName(r.userId)) : ''}${res?.location ? ' · ' + escapeHtml(res.location) : ''}</span>

@@ -178,7 +178,7 @@ function renderMyWaitlist() {
   return `<div class="res-list">${list.map(w => {
     const offer = waitOffer(w), pos = waitPosition(w);
     return `<div class="res-row">
-      <div class="res-row-date"><span class="d">${parseISO(w.date).getDate()}</span><span class="m">${parseISO(w.date).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</span></div>
+      ${resRowLeadHtml(w.date, getResource(w.resourceId))}
       <div class="res-row-main"><strong>${escapeHtml(resourceName(w.resourceId))}${w.quantity > 1 ? ` <span class="muted">×${w.quantity}</span>` : ''}</strong>
         <span class="small muted">${w.mode === 'days' ? `até ${fmtDateShort(waitEnd(w))}` : slotText(w)} · na fila desde ${fmtDateTime(w.createdAt)}</span></div>
       <div class="res-row-side">

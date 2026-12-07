@@ -2828,3 +2828,23 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
 .month-body .day-cell.today .day-num { color: var(--white); }
 .day-today-tag { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--labeme-navy); }
 @media (max-width: 760px) { .day-today-tag { display: none; } }
+/* v11.20: cartões de reserva — data em destaque + miniatura à esquerda; informações com toda a largura restante */
+.res-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lead main side"; align-items: center; column-gap: 14px; row-gap: 10px; }
+.res-row-lead { grid-area: lead; display: flex; flex-direction: row; align-items: center; gap: 10px; }
+.res-row-main { grid-area: main; }
+.res-row-side { grid-area: side; }
+.res-row-date { width: 54px; box-sizing: border-box; padding: 5px 0 6px; border-radius: 10px; background: var(--labeme-navy); line-height: 1.08; gap: 1px; }
+.res-row-date .w { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #c9d7e6; }
+.res-row-date .d { font-size: 21px; font-weight: 700; color: #fff; }
+.res-row-date .m { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #E8B341; }
+.res-row-date.is-today { background: #E8B341; }
+.res-row-date.is-today .w, .res-row-date.is-today .d, .res-row-date.is-today .m { color: var(--labeme-navy); }
+.res-row-img { width: 54px; height: 54px; border-radius: 10px; display: block; }
+.res-row-img.ph { display: grid; }
+@media (max-width: 760px) {
+  .res-row { grid-template-columns: 54px minmax(0, 1fr); grid-template-areas: "lead main" "lead side"; align-items: start; column-gap: 12px; padding: 12px; }
+  .res-row-lead { flex-direction: column; gap: 8px; grid-row: 1 / span 2; }
+  .res-row-side { width: auto; padding-left: 0; justify-content: flex-start; align-self: end; }
+  .res-row-img { display: block; }
+  .res-row-img.ph { display: grid; }
+}
