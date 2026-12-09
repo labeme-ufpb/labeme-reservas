@@ -5,7 +5,7 @@
 /* Versão do sistema: tem de ser igual a window.APP_BUILD no index.html.
    Se o navegador abriu uma página antiga guardada em cache (com scripts novos),
    recarrega uma vez buscando a página atualizada. */
-const APP_BUILD = '11.27';
+const APP_BUILD = '11.27.1';
 (function checkBuild() {
   try {
     if (window.APP_BUILD === APP_BUILD) {
@@ -262,28 +262,86 @@ function reservationRange(r, settings = window.db.settings) {
   const t = turnoRange(r.slot.turno, settings);
   return t ? { start: t.start, end: t.end } : { start: '00:00', end: '23:59' };
 }
-/* v11.27: seletor de horário próprio (hora + minutos em duas listas).
-   Substitui <input type="time">: no Android o relógio nativo cortava o botão "Definir" com letra grande.
-   O valor continua num <input type="hidden" id="..."> (HH:MM), então o resto do código lê .value como antes;
-   ao mudar, dispara "change" nesse input (o onchange dele roda normalmente). */
-function timePickerHtml(id, value, { onchange = '', step = 5, label = '' } = {}) {
-  const [h0, m0] = String(value || '08:00').split(':').map(n => parseInt(n, 10) || 0);
-  const pad = n => String(n).padStart(2, '0');
-  const mins = []; for (let x = 0; x < 60; x += step) mins.push(x);
-  if (!mins.includes(m0)) { mins.push(m0); mins.sort((a, b) => a - b); }
-  const opts = (arr, sel) => arr.map(n => `<option value="${pad(n)}" ${n === sel ? 'selected' : ''}>${pad(n)}</option>`).join('');
+/* v11.27.1: relógio próprio no estilo do Android (mostrador redondo: hora, depois minutos),
+   com "Cancelar" e "Definir" sempre visíveis — o relógio nativo do Android escondia o "Definir" com letra grande.
+   O valor fica num <input type="hidden" id="..."> (HH:MM), lido por .value como antes; ao definir, dispara
+   "change" nesse input (o onchange dele roda normalmente). */
+function timePickerHtml(id, value, { onchange = '', label = '' } = {}) {
+  const v = /^\d{1,2}:\d{2}$/.test(String(value || '')) ? String(value).padStart(5, '0') : '08:00';
   return `<span class="time-pick">
-      <input type="hidden" id="${id}" value="${pad(h0)}:${pad(m0)}"${onchange ? ` onchange="${onchange}"` : ''}>
-      <select id="${id}H" aria-label="${label ? label + ' — ' : ''}hora" onchange="syncTimePick(this)">${opts([...Array(24).keys()], h0)}</select>
-      <span class="time-pick-sep" aria-hidden="true">:</span>
-      <select id="${id}M" aria-label="${label ? label + ' — ' : ''}minutos" onchange="syncTimePick(this)">${opts(mins, m0)}</select>
+      <input type="hidden" id="${id}" value="${v}"${onchange ? ` onchange="${onchange}"` : ''}>
+      <button type="button" class="time-btn" id="${id}H" aria-label="${escapeHtml(label || 'Horário')}: ${v}. Toque para alterar" onclick="openClockPicker('${id}', '${escapeHtml(label)}')">
+        <span class="time-btn-val">${v}</span>${icon('clock', 16)}</button>
     </span>`;
 }
-function syncTimePick(sel) {
-  const w = sel.closest('.time-pick'); if (!w) return;
-  const [hs, ms] = w.querySelectorAll('select'), inp = w.querySelector('input[type=hidden]');
-  inp.value = `${hs.value}:${ms.value}`;
-  inp.dispatchEvent(new Event('change', { bubbles: true }));
+let _clock = null;   // { id, h, m, mode }
+function openClockPicker(id, label = '') {
+  const inp = document.getElementById(id); if (!inp) return;
+  const [h, m] = inp.value.split(':').map(n => parseInt(n, 10) || 0);
+  _clock = { id, h, m, mode: 'h', label };
+  document.querySelector('.clock-overlay')?.remove();
+  const ov = document.createElement('div');
+  ov.className = 'clock-overlay';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', label ? `Escolher horário — ${label}` : 'Escolher horário');
+  ov.addEventListener('mousedown', e => { if (e.target === ov) closeClockPicker(); });
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeClockPicker(); } });
+  document.body.appendChild(ov);
+  renderClockPicker();
+  ov.querySelector('.clock-face button.on, .clock-face button')?.focus();
+}
+function renderClockPicker() {
+  const ov = document.querySelector('.clock-overlay'); if (!ov || !_clock) return;
+  const { h, m, mode, label } = _clock, pad = n => String(n).padStart(2, '0');
+  const S = 264, C = S / 2, R1 = 106, R2 = 70;
+  const pos = (i, r) => { const a = (i / 12) * 2 * Math.PI; return [C + r * Math.sin(a), C - r * Math.cos(a)]; };
+  let items = [], sel, selR;
+  if (mode === 'h') {
+    for (let i = 0; i < 12; i++) items.push({ v: i, r: R1, i, txt: pad(i) });            // anel de fora: 00–11
+    for (let i = 0; i < 12; i++) items.push({ v: i + 12, r: R2, i, txt: pad(i + 12), inner: true });   // de dentro: 12–23
+    sel = h % 12; selR = h >= 12 ? R2 : R1;
+  } else {
+    for (let i = 0; i < 12; i++) items.push({ v: i * 5, r: R1, i, txt: pad(i * 5) });
+    sel = m / 5; selR = R1;
+  }
+  const cur = mode === 'h' ? h : m;
+  const [hx, hy] = pos(sel, selR);
+  const hand = (mode === 'h' || m % 5 === 0) ? `<svg class="clock-hand" width="${S}" height="${S}" aria-hidden="true"><line x1="${C}" y1="${C}" x2="${hx}" y2="${hy}"/><circle cx="${C}" cy="${C}" r="4"/></svg>` : '';
+  ov.innerHTML = `<div class="clock-box">
+      ${label ? `<div class="clock-label">${escapeHtml(label)}</div>` : ''}
+      <div class="clock-head">
+        <button type="button" class="clock-part ${mode === 'h' ? 'on' : ''}" onclick="_clock.mode='h';renderClockPicker()" aria-label="Hora: ${pad(h)}">${pad(h)}</button><span>:</span><button type="button" class="clock-part ${mode === 'm' ? 'on' : ''}" onclick="_clock.mode='m';renderClockPicker()" aria-label="Minutos: ${pad(m)}">${pad(m)}</button>
+      </div>
+      <div class="clock-hint">${mode === 'h' ? 'Escolha a hora' : 'Escolha os minutos'}</div>
+      <div class="clock-face" style="width:${S}px;height:${S}px">
+        ${hand}
+        ${items.map(it => { const [x, y] = pos(it.i, it.r); return `<button type="button" class="${it.inner ? 'inner ' : ''}${it.v === cur ? 'on' : ''}" style="left:${x}px;top:${y}px" onclick="pickClock(${it.v})" aria-label="${it.txt}${mode === 'h' ? ' horas' : ' minutos'}">${it.txt}</button>`; }).join('')}
+      </div>
+      ${mode === 'm' ? `<div class="clock-fine"><button type="button" class="btn small" onclick="nudgeClock(-1)" aria-label="Menos 1 minuto">−1 min</button><button type="button" class="btn small" onclick="nudgeClock(1)" aria-label="Mais 1 minuto">+1 min</button></div>` : ''}
+      <div class="clock-foot">
+        <button type="button" class="btn" onclick="closeClockPicker()">Cancelar</button>
+        <button type="button" class="btn dark" onclick="confirmClock()">Definir</button>
+      </div>
+    </div>`;
+}
+function pickClock(v) {
+  if (!_clock) return;
+  if (_clock.mode === 'h') { _clock.h = v; _clock.mode = 'm'; } else _clock.m = v;
+  renderClockPicker();
+}
+function nudgeClock(d) { if (!_clock) return; _clock.m = (_clock.m + d + 60) % 60; renderClockPicker(); }
+function closeClockPicker() {
+  const id = _clock?.id; _clock = null;
+  document.querySelector('.clock-overlay')?.remove();
+  document.getElementById(id + 'H')?.focus({ preventScroll: true });
+}
+function confirmClock() {
+  if (!_clock) return;
+  const pad = n => String(n).padStart(2, '0'), v = `${pad(_clock.h)}:${pad(_clock.m)}`, id = _clock.id;
+  const inp = document.getElementById(id), btn = document.getElementById(id + 'H');
+  if (inp) inp.value = v;
+  if (btn) { btn.querySelector('.time-btn-val').textContent = v; btn.setAttribute('aria-label', btn.getAttribute('aria-label').replace(/\d{2}:\d{2}/, v)); }
+  closeClockPicker();
+  inp?.dispatchEvent(new Event('change', { bubbles: true }));
 }
 /* v11.26: momento em que a reserva termina (último dia + horário de fim) e se já terminou */
 function resEndMs(r) {

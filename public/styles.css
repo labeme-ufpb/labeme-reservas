@@ -2921,7 +2921,27 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
   .hist-res-pick, .hist-res-pick select { width: 100%; min-width: 0; }
 }
 .hist-month h3 .agenda-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; font-size: 11px; font-weight: 700; border-radius: 10px; background: var(--gray-100); color: var(--gray-700); vertical-align: 2px; }
-/* v11.27: seletor de horário próprio (substitui o relógio nativo do Android) */
-.time-pick { display: inline-flex; align-items: center; gap: 4px; }
-.time-pick select { width: auto; min-width: 68px; min-height: 44px; padding-right: 28px; font-variant-numeric: tabular-nums; }
-.time-pick-sep { font-weight: 700; color: var(--gray-500, #616e7c); }
+/* v11.27.1: relógio próprio (mostrador) — substitui o relógio nativo do Android */
+.time-pick { display: inline-flex; }
+.time-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--gray-200, #dfe4ea); border-radius: 10px; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: var(--gray-900, #1f2933); cursor: pointer; font-variant-numeric: tabular-nums; }
+.time-btn:hover { border-color: var(--gray-300, #cfd6df); }
+.time-btn svg { color: var(--gray-500, #616e7c); }
+.clock-overlay { position: fixed; inset: 0; z-index: 320; background: rgba(9, 27, 46, .55); display: grid; place-items: center; padding: 12px; }
+.clock-box { width: min(340px, 100%); max-height: calc(100dvh - 24px); overflow: auto; background: #fff; border-radius: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.3); padding: 16px 16px 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.clock-label { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gray-500, #616e7c); }
+.clock-head { display: flex; align-items: center; gap: 4px; font-size: 52px; font-weight: 600; line-height: 1; color: var(--gray-400, #9aa5b1); font-variant-numeric: tabular-nums; }
+.clock-part { font: inherit; color: inherit; background: var(--gray-50, #f5f7fa); border: 0; border-radius: 12px; padding: 6px 10px; cursor: pointer; }
+.clock-part.on { color: var(--labeme-navy); background: #dce8f6; }
+.clock-hint { font-size: 13px; color: var(--gray-500, #616e7c); }
+.clock-face { position: relative; border-radius: 50%; background: var(--gray-50, #f2f5f8); margin: 4px 0; flex: none; }
+.clock-hand { position: absolute; inset: 0; pointer-events: none; }
+.clock-hand line { stroke: var(--labeme-navy); stroke-width: 2; }
+.clock-hand circle { fill: var(--labeme-navy); }
+.clock-face button { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 500; color: var(--gray-900, #1f2933); cursor: pointer; font-variant-numeric: tabular-nums; z-index: 1; }
+.clock-face button.inner { font-size: 13px; color: var(--gray-600, #52606d); }
+.clock-face button:hover { background: #e3ebf5; }
+.clock-face button.on { background: var(--labeme-navy); color: #fff; }
+.clock-face button:focus-visible { outline: 2px solid var(--labeme-gold, #E8B341); outline-offset: 1px; }
+.clock-fine { display: flex; gap: 8px; }
+.clock-foot { display: flex; justify-content: flex-end; gap: 8px; width: 100%; margin-top: 6px; }
+.clock-foot .btn { min-height: 44px; flex: 1; justify-content: center; }

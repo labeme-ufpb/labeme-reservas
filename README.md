@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.27.1 (09/12/2026) — relógio próprio no estilo do Android
+- A pedido da coordenação, o horário volta a ser escolhido num relógio (mostrador redondo: primeiro a hora — anel de fora 00–11, de dentro 12–23 —, depois os minutos de 5 em 5, com ajuste de ±1 min), agora feito pelo próprio sistema, com "Cancelar" e "Definir" sempre visíveis em qualquer tamanho de letra. O botão "voltar" do celular fecha o relógio.
+
 ### v11.27 (09/12/2026) — seletor de horário próprio
 - Os campos de horário (nova reserva, horários fixos das salas e turnos nas Configurações) deixam de usar o relógio nativo do celular — no Android, com letra grande, o botão "Definir" ficava escondido. Agora são duas listas, hora e minutos (de 5 em 5), que abrem como qualquer lista do sistema.
 

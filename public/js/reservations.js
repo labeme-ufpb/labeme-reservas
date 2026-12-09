@@ -41,13 +41,14 @@ let _layerIgnorePops = 0;
    da pessoa, e era isso que fechava o app no 2º voltar (foto ampliada sobre a ficha). */
 function _modalShown() { return !!document.getElementById('modalOverlay')?.classList.contains('show'); }
 function layerCount() {
-  return (document.getElementById('imgViewer') ? 1 : 0) + (document.querySelector('.crop-overlay') ? 1 : 0)
+  return (document.getElementById('imgViewer') ? 1 : 0) + (document.querySelector('.crop-overlay') ? 1 : 0) + (document.querySelector('.clock-overlay') ? 1 : 0)
     + (_modalShown() ? 1 : 0) + (document.body.classList.contains('nav-open') ? 1 : 0);
 }
 function anyLayerOpen() { return layerCount() > 0; }
 function closeTopLayer() {
   const viewer = document.getElementById('imgViewer');
   if (viewer) { viewer.click(); return true; }
+  if (document.querySelector('.clock-overlay')) { closeClockPicker(); return true; }
   const crop = document.querySelector('.crop-overlay');
   if (crop) { const c = crop.querySelector('[data-act="cancel"]'); c ? c.click() : crop.remove(); return true; }
   if (_modalShown()) { window._confirmResolve ? window._confirmResolve(null) : closeModal(); return true; }
