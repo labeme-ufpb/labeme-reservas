@@ -5,7 +5,7 @@
 /* Versão do sistema: tem de ser igual a window.APP_BUILD no index.html.
    Se o navegador abriu uma página antiga guardada em cache (com scripts novos),
    recarrega uma vez buscando a página atualizada. */
-const APP_BUILD = '11.26';
+const APP_BUILD = '11.27';
 (function checkBuild() {
   try {
     if (window.APP_BUILD === APP_BUILD) {
@@ -261,6 +261,29 @@ function reservationRange(r, settings = window.db.settings) {
   if (r.mode === 'slot') return { start: r.slot.start, end: r.slot.end };
   const t = turnoRange(r.slot.turno, settings);
   return t ? { start: t.start, end: t.end } : { start: '00:00', end: '23:59' };
+}
+/* v11.27: seletor de horário próprio (hora + minutos em duas listas).
+   Substitui <input type="time">: no Android o relógio nativo cortava o botão "Definir" com letra grande.
+   O valor continua num <input type="hidden" id="..."> (HH:MM), então o resto do código lê .value como antes;
+   ao mudar, dispara "change" nesse input (o onchange dele roda normalmente). */
+function timePickerHtml(id, value, { onchange = '', step = 5, label = '' } = {}) {
+  const [h0, m0] = String(value || '08:00').split(':').map(n => parseInt(n, 10) || 0);
+  const pad = n => String(n).padStart(2, '0');
+  const mins = []; for (let x = 0; x < 60; x += step) mins.push(x);
+  if (!mins.includes(m0)) { mins.push(m0); mins.sort((a, b) => a - b); }
+  const opts = (arr, sel) => arr.map(n => `<option value="${pad(n)}" ${n === sel ? 'selected' : ''}>${pad(n)}</option>`).join('');
+  return `<span class="time-pick">
+      <input type="hidden" id="${id}" value="${pad(h0)}:${pad(m0)}"${onchange ? ` onchange="${onchange}"` : ''}>
+      <select id="${id}H" aria-label="${label ? label + ' — ' : ''}hora" onchange="syncTimePick(this)">${opts([...Array(24).keys()], h0)}</select>
+      <span class="time-pick-sep" aria-hidden="true">:</span>
+      <select id="${id}M" aria-label="${label ? label + ' — ' : ''}minutos" onchange="syncTimePick(this)">${opts(mins, m0)}</select>
+    </span>`;
+}
+function syncTimePick(sel) {
+  const w = sel.closest('.time-pick'); if (!w) return;
+  const [hs, ms] = w.querySelectorAll('select'), inp = w.querySelector('input[type=hidden]');
+  inp.value = `${hs.value}:${ms.value}`;
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
 /* v11.26: momento em que a reserva termina (último dia + horário de fim) e se já terminou */
 function resEndMs(r) {

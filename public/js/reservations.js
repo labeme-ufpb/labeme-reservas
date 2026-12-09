@@ -333,10 +333,10 @@ function updateReserveModal() {
   const s = window.db.settings;
   const slotFields = `
     <div class="field-row">
-      <div class="field"><label for="resStart">Início <span class="req">*</span></label>
-        <input type="time" id="resStart" value="${p.startTime || s.turnoTarde.start}" step="1800" onchange="updateAvailability()"></div>
-      <div class="field"><label for="resEnd">Término <span class="req">*</span></label>
-        <input type="time" id="resEnd" value="${p.endTime || addMinutes(p.startTime || s.turnoTarde.start, 120)}" step="1800" onchange="updateAvailability()"></div>
+      <div class="field"><label for="resStartH">Início <span class="req">*</span></label>
+        ${timePickerHtml('resStart', p.startTime || s.turnoTarde.start, { onchange: 'updateAvailability()', label: 'Início' })}</div>
+      <div class="field"><label for="resEndH">Término <span class="req">*</span></label>
+        ${timePickerHtml('resEnd', p.endTime || addMinutes(p.startTime || s.turnoTarde.start, 120), { onchange: 'updateAvailability()', label: 'Término' })}</div>
     </div>`;
   const turnoFields = `
     <div class="field"><label for="resTurno">Turno <span class="req">*</span></label>

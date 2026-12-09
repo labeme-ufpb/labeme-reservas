@@ -88,8 +88,8 @@ function fixedBlocksEditorHtml(r) {
         <div class="field"><span class="label">Dias da semana</span>
           <div class="weekday-picks">${[1, 2, 3, 4, 5, 6].map(d => `<label><input type="checkbox" name="fbDay" value="${d}"><span>${WEEKDAY_SHORT[d]}</span></label>`).join('')}</div></div>
         <div class="field-row three">
-          <div class="field"><label for="fbStart">Início</label><input type="time" id="fbStart" value="07:00" step="300"></div>
-          <div class="field"><label for="fbEnd">Término</label><input type="time" id="fbEnd" value="09:00" step="300"></div>
+          <div class="field"><label for="fbStartH">Início</label>${timePickerHtml('fbStart', '07:00', { label: 'Início' })}</div>
+          <div class="field"><label for="fbEndH">Término</label>${timePickerHtml('fbEnd', '09:00', { label: 'Término' })}</div>
           <div class="field"><label for="fbLabel">Descrição</label><input type="text" id="fbLabel" maxlength="120" placeholder="Ex.: Aula — Materiais II"></div>
         </div>
         <div class="field-row three">

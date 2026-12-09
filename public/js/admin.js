@@ -712,8 +712,8 @@ function adminSettings() {
         <div class="field"><label for="setMaxActive">Reservas futuras por usuário</label><input type="number" id="setMaxActive" value="${s.maxActivePerUser || 0}" min="0"><div class="field-help">0 = sem limite. Não se aplica à equipe.</div></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>Manhã</label><div class="flex-row"><input type="time" id="setManhaStart" value="${s.turnoManha.start}"><span>às</span><input type="time" id="setManhaEnd" value="${s.turnoManha.end}"></div></div>
-        <div class="field"><label>Tarde</label><div class="flex-row"><input type="time" id="setTardeStart" value="${s.turnoTarde.start}"><span>às</span><input type="time" id="setTardeEnd" value="${s.turnoTarde.end}"></div></div>
+        <div class="field"><label>Manhã</label><div class="flex-row">${timePickerHtml('setManhaStart', s.turnoManha.start, { label: 'Manhã, início' })}<span>às</span>${timePickerHtml('setManhaEnd', s.turnoManha.end, { label: 'Manhã, fim' })}</div></div>
+        <div class="field"><label>Tarde</label><div class="flex-row">${timePickerHtml('setTardeStart', s.turnoTarde.start, { label: 'Tarde, início' })}<span>às</span>${timePickerHtml('setTardeEnd', s.turnoTarde.end, { label: 'Tarde, fim' })}</div></div>
       </div>
       <label class="checkbox-field"><input type="checkbox" id="setWeekends" ${s.allowWeekends ? 'checked' : ''}><div class="cf-text"><strong>Permitir reservas aos sábados e domingos</strong></div></label>
       <div class="field mt-4"><label for="setClosed">Feriados e recessos (um por linha, AAAA-MM-DD)</label>
