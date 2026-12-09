@@ -480,18 +480,20 @@ function logReservation(r, action, extra = {}) {
 
 /* ---------- Manutenção automática (equipe técnica e coordenação, ao abrir o sistema) ----------
    - Pendentes cuja data já passou → canceladas (expiradas sem análise)
-   - Aprovadas/em uso de dias anteriores sem foto obrigatória → concluídas
-   - Com foto obrigatória e sem devolução → permanecem (aparecem como "devolução atrasada") */
+   - v11.26: aprovadas/em uso cujo HORÁRIO DE FIM já passou (inclusive hoje) e sem foto obrigatória → concluídas
+   - Com foto obrigatória e sem devolução → permanecem (aparecem como "devolução atrasada")
+   Roda ao entrar e a cada minuto (app.js), para a equipe técnica e a coordenação. */
 function runHousekeeping() {
   if (typeof isTechnician !== 'function' || !isTechnician()) return 0;
   const today = todayISO();
   let changed = 0;
+  const now = Date.now();
   window.db.reservations.forEach(r => {
-    if (resEnd(r) >= today) return;
     if (r.status === 'pending') {
+      if (resEnd(r) >= today) return;
       r.status = 'cancelled'; r.cancelReason = 'Expirada sem análise';
       logReservation(r, 'auto_expired'); changed++;
-    } else if (['approved','in_use'].includes(r.status) && !r.returnPhotoRequired) {
+    } else if (['approved','in_use'].includes(r.status) && !r.returnPhotoRequired && resIsOver(r, now)) {
       r.status = 'completed'; logReservation(r, 'auto_completed'); changed++;
     }
   });
@@ -507,7 +509,8 @@ function runHousekeeping() {
   return changed;
 }
 function isOverdueReturn(r) {
-  return r.returnPhotoRequired && ['approved','in_use'].includes(r.status) && resEnd(r) < todayISO();
+  // v11.26: atrasada assim que passa o horário de fim (antes: só no dia seguinte)
+  return r.returnPhotoRequired && ['approved','in_use'].includes(r.status) && resIsOver(r);
 }
 
 /* ---------- Backup (cópia local de segurança) ---------- */

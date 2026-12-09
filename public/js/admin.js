@@ -32,7 +32,7 @@ function adminLists() {
   return {
     today, byTime,
     pending: R.filter(r => r.status === 'pending'),
-    todayList: R.filter(r => resCovers(r, today) && live.includes(r.status)).sort(byTime),
+    todayList: R.filter(r => showsInToday(r, today)).sort(byTime),
     // próximos 7 dias: de amanhã em diante (o que é de hoje fica na caixa "Hoje")
     week: R.filter(r => live.includes(r.status) && resOverlapsDates(r, addDaysISO(today, 1), weekEnd)).sort(byTime),
     returns: R.filter(r => r.status === 'awaiting_return' || isOverdueReturn(r)),

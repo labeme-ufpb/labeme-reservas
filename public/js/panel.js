@@ -16,11 +16,12 @@ function panelItemsToday() {
   const today = todayISO();
   const out = [];
   window.db.reservations.forEach(x => {
-    if (!resCovers(x, today) || !['approved', 'in_use'].includes(x.status)) return;
+    if (!resCovers(x, today) || !['approved', 'in_use', 'awaiting_return', 'returned', 'completed'].includes(x.status)) return;
     const r = getResource(x.resourceId); if (!r) return;
     const rg = isMultiDay(x) ? { start: '00:00', end: '23:59' } : reservationRange(x);
     out.push({ kind: 'res', id: x.id, r, start: rg.start, end: rg.end, multi: isMultiDay(x), until: resEnd(x),
-               who: panelName(x.userId), qty: x.quantity || 1, inUse: x.status === 'in_use' });
+               who: panelName(x.userId), qty: x.quantity || 1, inUse: x.status === 'in_use',
+               finished: ['awaiting_return', 'returned', 'completed'].includes(x.status) });   // v11.26: concluídas contam como encerradas
   });
   fixedEventsOn(today, { all: true }).forEach(f => out.push({ kind: 'fixed', id: f.id, r: f.r, start: f.b.start, end: f.b.end, label: f.b.label }));
   return out.sort((a, b) => a.start.localeCompare(b.start) || a.r.name.localeCompare(b.r.name, 'pt-BR'));
@@ -51,10 +52,10 @@ function renderPanel() {
   const s = window.db.settings, today = todayISO(), now = nowHHMM();
   const closed = (!s.allowWeekends && isWeekendISO(today)) || (s.closedDates || []).includes(today);
   const items = panelItemsToday();
-  const nowList = items.filter(it => (it.kind === 'res' && it.inUse) || (it.start <= now && now < it.end));
+  const nowList = items.filter(it => !it.finished && ((it.kind === 'res' && it.inUse) || (it.start <= now && now < it.end)));
   const nowIds = new Set(nowList.map(it => it.id));
-  const next = items.filter(it => !nowIds.has(it.id) && it.start > now);
-  const done = items.filter(it => it.kind === 'res' && !nowIds.has(it.id) && it.end <= now).length;
+  const next = items.filter(it => !it.finished && !nowIds.has(it.id) && it.start > now);
+  const done = items.filter(it => it.kind === 'res' && !nowIds.has(it.id) && (it.finished || it.end <= now)).length;
   const active = window.db.resources.filter(r => r.active);
   const maint = active.filter(r => r.status === 'maintenance');
   const openProb = (window.db.maintenance || []).filter(m => m.status === 'aberto');

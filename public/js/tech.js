@@ -10,7 +10,7 @@ const FUTURE_DAYS = 60;   // v11.16: "Reservas futuras" = próximos 60 dias
 /* reservas confirmadas de `from` até `from + days - 1`, em ordem de horário */
 function upcomingReservations(from, days) {
   const to = addDaysISO(from, days - 1);
-  return window.db.reservations.filter(r => LIVE_STATUSES.includes(r.status) && resOverlapsDates(r, from, to))
+  return window.db.reservations.filter(r => LIVE_STATUSES.includes(r.status) && resOverlapsDates(r, from, to) && !(r.status === 'approved' && resIsOver(r)))
     .sort((a, b) => (a.date + reservationRange(a).start).localeCompare(b.date + reservationRange(b).start));
 }
 /* agrupa por dia (reserva de vários dias que começou antes aparece no primeiro dia da lista) */
@@ -28,7 +28,7 @@ function renderTechDashboard() {
   const today = todayISO(), weekEnd = addDaysISO(today, 7);
   const R = window.db.reservations;
   const pending = R.filter(r => r.status === 'pending').sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
-  const todayList = R.filter(r => resCovers(r, today) && ['approved','in_use','awaiting_return'].includes(r.status));
+  const todayList = R.filter(r => showsInToday(r, today));
   const week = R.filter(r => ['approved','in_use','awaiting_return'].includes(r.status) && resOverlapsDates(r, today, weekEnd));
   const presence = week.filter(r => getResource(r.resourceId)?.requiresTechnicianPresence);
   const returns = R.filter(r => r.status === 'awaiting_return' || isOverdueReturn(r));

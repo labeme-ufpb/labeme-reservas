@@ -31,6 +31,12 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.26 (09/12/2026) — "Hoje" mostra só o que vem pela frente
+- Reservas aprovadas cujo horário já terminou saem do "Hoje" (Coordenação e Painel técnico) e são concluídas automaticamente, entrando no Histórico de uso. Antes isso só acontecia no dia seguinte.
+- Reservas em uso cujo horário terminou também são concluídas automaticamente — exceto as que exigem foto de devolução, que continuam no "Hoje" e passam a aparecer em Devoluções como atrasadas logo após o horário.
+- A verificação roda ao entrar e a cada minuto (para técnicos e coordenação); as listas que dependem do horário se atualizam sozinhas, sem atrapalhar quem está digitando ou com uma janela aberta.
+- Painel ao vivo (TV): concluídas contam como encerradas.
+
 ### v11.25 (09/12/2026) — Histórico de uso
 - Nova aba "Histórico de uso" na Coordenação: escolha um equipamento/espaço (ou todos) e veja quem usou e quando, do mais recente ao mais antigo, agrupado por mês — pessoa com cor do vínculo, horário (ou dias), finalidade/projeto e o registro de início/conclusão/devolução (quem e quando). Totais de usos, horas, pessoas e último uso; filtros por pessoa/vínculo/orientador/projeto e período; exportação em CSV.
 - Na aba Recursos, cada equipamento ganhou o botão "Histórico de uso", que abre o histórico já filtrado.

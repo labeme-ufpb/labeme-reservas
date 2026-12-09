@@ -5,7 +5,7 @@
 /* Versão do sistema: tem de ser igual a window.APP_BUILD no index.html.
    Se o navegador abriu uma página antiga guardada em cache (com scripts novos),
    recarrega uma vez buscando a página atualizada. */
-const APP_BUILD = '11.25';
+const APP_BUILD = '11.26';
 (function checkBuild() {
   try {
     if (window.APP_BUILD === APP_BUILD) {
@@ -261,6 +261,19 @@ function reservationRange(r, settings = window.db.settings) {
   if (r.mode === 'slot') return { start: r.slot.start, end: r.slot.end };
   const t = turnoRange(r.slot.turno, settings);
   return t ? { start: t.start, end: t.end } : { start: '00:00', end: '23:59' };
+}
+/* v11.26: momento em que a reserva termina (último dia + horário de fim) e se já terminou */
+function resEndMs(r) {
+  const end = isMultiDay(r) ? '23:59' : (reservationRange(r).end || '23:59');
+  return new Date(`${resEnd(r)}T${end}:00`).getTime();
+}
+function resIsOver(r, now = Date.now()) { return resEndMs(r) <= now; }
+/* Aparece no "Hoje": o que ainda vai acontecer ou está acontecendo. Aprovada cujo horário já passou sai da lista
+   (é concluída automaticamente); em uso / aguardando conferência ficam até a equipe resolver. */
+function showsInToday(r, today = todayISO()) {
+  if (!resCovers(r, today)) return false;
+  if (['in_use', 'awaiting_return'].includes(r.status)) return true;
+  return r.status === 'approved' && !resIsOver(r);
 }
 function reservationHours(r, settings = window.db.settings) {
   if (isMultiDay(r)) {   // horas de expediente por dia × número de dias

@@ -194,6 +194,16 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (equip && currentUser()) return openEquipFromLink(equip);
     showView((location.hash || '#calendar').slice(1), { push: false });
   });
+  // v11.26: a cada minuto, conclui o que já passou do horário e atualiza o "Hoje" (equipe técnica e coordenação)
+  setInterval(() => {
+    if (!currentUser() || !isSynced() || document.hidden) return;
+    runHousekeeping();
+    // só redesenha listas que dependem do relógio, e nunca com janela aberta ou alguém digitando
+    const modalOpen = document.getElementById('modalOverlay').classList.contains('show');
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+    const timeList = currentView === 'tech' || (currentView === 'admin' && ['pending', 'today', 'week', 'future', 'returns'].includes(adminTab));
+    if (!modalOpen && !typing && timeList) { const y = window.scrollY; refreshCurrentView(); window.scrollTo(0, y); }
+  }, 60 * 1000);
   // vaga da lista de espera que abre por tempo (prioridade do 1º da fila venceu)
   setInterval(() => { if (currentUser() && isSynced() && !document.hidden) checkAnnouncements(); }, 5 * 60 * 1000);
   window.matchMedia('(max-width: 720px)').addEventListener?.('change', e => { if (e.matches && calView === 'month') { calView = 'agenda'; calDate = new Date(); if (currentView === 'calendar') renderCalendar(); } });
