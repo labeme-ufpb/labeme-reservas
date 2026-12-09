@@ -5,7 +5,7 @@
 /* Versão do sistema: tem de ser igual a window.APP_BUILD no index.html.
    Se o navegador abriu uma página antiga guardada em cache (com scripts novos),
    recarrega uma vez buscando a página atualizada. */
-const APP_BUILD = '11.27.1';
+const APP_BUILD = '11.28';
 (function checkBuild() {
   try {
     if (window.APP_BUILD === APP_BUILD) {
@@ -515,6 +515,21 @@ async function viewAvatar(uid) {
   if (/^photo:/.test(u.avatar) && (!src || src.startsWith('assets/blank.gif'))) src = await loadPhotoNow(u.avatar.slice(6));
   if (!src) return toast('A foto ainda está carregando. Tente de novo em instantes.', 'info');
   openImageViewer(src, u.name);
+}
+
+/* v11.28: ampliar a foto do equipamento/espaço e do material do estoque (como a foto do usuário) */
+async function viewPhotoRef(ref, caption) {
+  if (!ref) return;
+  let src = safeImg(ref);
+  if (/^photo:/.test(ref) && (!src || src.startsWith('assets/blank.gif'))) src = await loadPhotoNow(ref.slice(6));
+  if (!src) return toast('A foto ainda está carregando. Tente de novo em instantes.', 'info');
+  openImageViewer(src, caption);
+}
+function viewResourcePhoto(id) { const r = getResource(id); if (r) viewPhotoRef(r.photo, r.name); }
+function viewStockPhoto(id) { const it = (window.db.stock || []).find(x => x.id === id); if (it) viewPhotoRef(it.photo, it.name); }
+/* botão que amplia: envolve a <img> já pronta */
+function zoomPhotoBtn(imgHtml, onclick, label) {
+  return `<button type="button" class="photo-zoom" onclick="event.stopPropagation();${onclick}" aria-label="${escapeHtml(label)}">${imgHtml}</button>`;
 }
 
 function statusPill(status) {

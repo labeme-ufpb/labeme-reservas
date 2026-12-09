@@ -270,7 +270,7 @@ function showStockDetail(id) {
       <button class="modal-close" onclick="closeModal()" aria-label="Fechar">${icon('x')}</button>
     </div>
     <div class="modal-body">
-      ${safeImg(item.photo) ? `<img src="${safeImg(item.photo)}" alt="" style="width:100%;max-height:300px;object-fit:contain;border-radius:6px;background:var(--paper-warm);margin-bottom:16px;">` : ''}
+      ${safeImg(item.photo) ? zoomPhotoBtn(`<img src="${safeImg(item.photo)}" alt="" style="width:100%;max-height:300px;object-fit:contain;border-radius:6px;background:var(--paper-warm);display:block;">`, `viewStockPhoto('${item.id}')`, `Ampliar foto de ${item.name || 'material'}`).replace('class="photo-zoom"', 'class="photo-zoom block" style="margin-bottom:16px"') : ''}
       <dl class="res-meta">
         <div><dt>Tipo</dt><dd>${escapeHtml(item.type || '—')}</dd></div>
         <div><dt>Localização</dt><dd>${item.location ? storageChip(item.location) : '—'}</dd></div>

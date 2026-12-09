@@ -318,7 +318,7 @@ function updateReserveModal() {
   const img = safeImg(r.photo);
   info.innerHTML = `
     <div class="res-summary">
-      ${img ? `<img src="${img}" alt="">` : `<div class="res-summary-ph">${icon('box', 26)}</div>`}
+      ${img ? zoomPhotoBtn(`<img src="${img}" alt="">`, `viewResourcePhoto('${r.id}')`, `Ampliar foto de ${r.name}`) : `<div class="res-summary-ph">${icon('box', 26)}</div>`}
       <div>
         <strong>${escapeHtml(r.name)}</strong>
         ${r.model ? `<div class="muted small">${escapeHtml(r.model)}</div>` : ''}
@@ -652,7 +652,7 @@ function showResDetail(id) {
       <button class="modal-close" onclick="closeModal()" aria-label="Fechar">${icon('x')}</button>
     </div>
     <div class="modal-body">
-      ${img ? `<img src="${img}" alt="" class="detail-photo">` : ''}
+      ${img ? zoomPhotoBtn(`<img src="${img}" alt="" class="detail-photo">`, `viewResourcePhoto('${res.id}')`, `Ampliar foto de ${res.name}`) : ''}
       ${isOverdueReturn(r) ? `<div class="info-box danger">${icon('alert', 16)} <strong>Devolução atrasada</strong> — a foto de devolução ainda não foi enviada.</div>` : ''}
       ${reasonBox}
       <div class="res-requester">
@@ -759,7 +759,7 @@ function resRowLeadHtml(dateISO, res, { noImg = false } = {}) {
   const img = safeImg(res?.photo);
   return `<div class="res-row-lead">
       <div class="res-row-date${isToday ? ' is-today' : ''}"><span class="w">${wd}</span><span class="d">${d.getDate()}</span><span class="m">${mo}</span></div>
-      ${noImg ? '' : img ? `<img src="${img}" alt="" class="res-row-img" loading="lazy">` : `<div class="res-row-img ph">${icon('box', 18)}</div>`}
+      ${noImg ? '' : img ? `<img src="${img}" alt="Foto de ${escapeHtml(res?.name || '')} (toque para ampliar)" title="Ampliar foto" class="res-row-img zoomable" loading="lazy" onclick="event.stopPropagation();viewResourcePhoto('${res.id}')">` : `<div class="res-row-img ph">${icon('box', 18)}</div>`}
     </div>`;
 }
 function reservationRow(r, { showUser = true, quick = false } = {}) {

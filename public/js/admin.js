@@ -118,7 +118,7 @@ function adminResources() {
         const img = safeImg(r.photo);
         const st = !r.active ? '<span class="pill denied">Inativo</span>' : r.status === 'maintenance' ? '<span class="pill maintenance">Manutenção</span>' : '<span class="pill approved">Disponível</span>';
         return `<tr>
-          <td class="col-img">${img ? `<img src="${img}" class="resource-thumb" alt="" loading="lazy">` : `<div class="resource-thumb-empty">${icon('box', 16)}</div>`}</td>
+          <td class="col-img">${img ? zoomPhotoBtn(`<img src="${img}" class="resource-thumb" alt="" loading="lazy">`, `viewResourcePhoto('${r.id}')`, `Ampliar foto de ${r.name}`) : `<div class="resource-thumb-empty">${icon('box', 16)}</div>`}</td>
           <td class="col-name"><strong>${escapeHtml(r.name)}</strong><div class="small muted">${escapeHtml([r.model, r.patrimonio && 'Pat. ' + r.patrimonio].filter(Boolean).join(' · '))}</div></td>
           <td class="col-loc small">${escapeHtml(r.location || '—')}</td>
           <td class="col-qty"><span class="m-label">Qtd </span>${r.totalQuantity || 1}</td>
@@ -597,7 +597,7 @@ function adminHistory() {
       <div class="kpi"><span class="kpi-n">${last ? last.date.split('-').reverse().join('/') : '—'}</span><span class="kpi-l">último uso</span></div>
     </div>`;
   const head = res ? (() => { const img = safeImg(res.photo); return `<div class="hist-head">
-      ${img ? `<img src="${img}" alt="" class="hist-head-img">` : `<div class="hist-head-img ph">${icon('box', 22)}</div>`}
+      ${img ? zoomPhotoBtn(`<img src="${img}" alt="" class="hist-head-img">`, `viewResourcePhoto('${res.id}')`, `Ampliar foto de ${res.name}`) : `<div class="hist-head-img ph">${icon('box', 22)}</div>`}
       <div><div class="hist-head-name">${escapeHtml(res.name)}</div><div class="small muted">${escapeHtml([res.model, res.patrimonio && 'Pat. ' + res.patrimonio, res.location].filter(Boolean).join(' · ') || '—')}</div></div>
     </div>`; })() : '';
   // agrupa por mês

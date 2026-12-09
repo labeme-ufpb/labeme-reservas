@@ -132,7 +132,7 @@ function showResourceDetail(id) {
       <button class="modal-close" onclick="closeModal()" aria-label="Fechar">${icon('x')}</button>
     </div>
     <div class="modal-body">
-      ${img ? `<img src="${img}" alt="${escapeHtml(r.name)}" class="detail-photo tall">` : ''}
+      ${img ? zoomPhotoBtn(`<img src="${img}" alt="${escapeHtml(r.name)}" class="detail-photo tall">`, `viewResourcePhoto('${r.id}')`, `Ampliar foto de ${r.name}`) : ''}
       ${r.status === 'maintenance' ? `<div class="info-box warn">${icon('wrench', 16)} <strong>Em manutenção.</strong> ${escapeHtml(r.conditionNote || r.maintenanceNote || '')}</div>` : ''}
       <dl class="res-meta">
         <div><dt>Patrimônio</dt><dd class="mono">${escapeHtml(r.patrimonio || 'Sem patrimônio')}</dd></div>

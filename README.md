@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.28 (09/12/2026) — fotos de equipamento ampliáveis
+- Tocar na foto de um equipamento/espaço a amplia em tela cheia (como a foto do usuário): na ficha do equipamento (com uma lupa no canto da foto), na ficha da reserva, no resumo da nova reserva, nas miniaturas dos cartões de reserva (sem abrir a ficha), em Coordenação › Recursos e no Histórico de uso. No estoque, a foto da ficha do material também amplia. O botão "voltar" do celular fecha a foto ampliada.
+
 ### v11.27.1 (09/12/2026) — relógio próprio no estilo do Android
 - A pedido da coordenação, o horário volta a ser escolhido num relógio (mostrador redondo: primeiro a hora — anel de fora 00–11, de dentro 12–23 —, depois os minutos de 5 em 5, com ajuste de ±1 min), agora feito pelo próprio sistema, com "Cancelar" e "Definir" sempre visíveis em qualquer tamanho de letra. O botão "voltar" do celular fecha o relógio.
 
