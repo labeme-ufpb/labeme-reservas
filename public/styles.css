@@ -2884,3 +2884,11 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
   .res-admin-table .m-hide { display: none; }
   .res-admin-table .resource-thumb, .res-admin-table .resource-thumb-empty { width: 52px; height: 52px; }
 }
+/* v11.24: QR Code do sistema (Painel técnico) */
+.page-head-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.sys-qr { padding: 12px; background: #fff; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--gray-200, #e4e8ee); }
+.sys-qr-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; text-align: left; }
+.sys-qr-actions .btn { justify-content: center; min-height: 44px; }
+.btn.wa-btn { background: #1F8F4E; border-color: #1F8F4E; color: #fff; grid-column: 1 / -1; }
+.btn.wa-btn:hover { background: #18773f; border-color: #18773f; color: #fff; }
+@media (max-width: 520px) { .sys-qr-actions { grid-template-columns: 1fr; } }

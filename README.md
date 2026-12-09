@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.24 (09/12/2026) — QR Code do sistema no Painel técnico
+- Botão "QR Code do sistema" no topo do Painel técnico: mostra o QR que leva a https://labeme-reservas.web.app/, com "Enviar link pelo WhatsApp" (abre o WhatsApp com a mensagem e o link), "Compartilhar imagem do QR" (no celular abre a folha de compartilhamento, onde se escolhe o WhatsApp; no computador baixa a imagem), "Baixar imagem" (PNG 1080×1350 com o logo do LABEME, o QR e o endereço) e "Copiar link".
+
 ### v11.23 (07/12/2026) — Recursos da Coordenação sem arrastar para o lado
 - No celular, a tabela de Coordenação › Recursos vira uma lista de cartões: foto à esquerda; nome, modelo/patrimônio e local; na última linha situação, quantidade e o que o recurso exige (técnico/foto); botões Editar e Excluir sempre visíveis à direita. No computador, a tabela continua igual.
 
