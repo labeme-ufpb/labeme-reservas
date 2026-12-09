@@ -5,7 +5,7 @@
 /* Versão do sistema: tem de ser igual a window.APP_BUILD no index.html.
    Se o navegador abriu uma página antiga guardada em cache (com scripts novos),
    recarrega uma vez buscando a página atualizada. */
-const APP_BUILD = '11.28';
+const APP_BUILD = '11.29';
 (function checkBuild() {
   try {
     if (window.APP_BUILD === APP_BUILD) {
@@ -66,7 +66,7 @@ function validPhone(p) { const d = phoneDigits(p); return d.length >= 10 && d.le
 /* O que falta no cadastro de um usuário comum (lista vazia = cadastro completo).
    A coordenação e a equipe técnica não passam por esta verificação. */
 function profileMissing(u) {
-  if (!u || u.role !== 'user') return [];
+  if (!u || (u.__realRole || u.role) !== 'user') return [];   // v11.29: no modo de visualização, vale o papel real
   const miss = [];
   if (String(u.name || '').trim().split(/\s+/).length < 2) miss.push('nome completo');
   if (!validPhone(u.phone)) miss.push('WhatsApp');

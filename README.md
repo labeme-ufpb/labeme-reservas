@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.29 (09/12/2026) — "Ver como usuário comum"
+- Botão "Ver como usuário comum" no topo do Painel da coordenação: o sistema passa a se apresentar, só neste aparelho, como para um usuário comum (menus, telas, calendário só com as próprias reservas, regras de reserva), sem trocar de conta e sem mudar o perfil no banco. Uma faixa dourada no rodapé avisa que o modo está ativo e tem o botão "Voltar à coordenação". O modo vale só nesta aba do navegador e termina ao sair da conta. O que for feito nesse modo (ex.: criar uma reserva) é real.
+
 ### v11.28 (09/12/2026) — fotos de equipamento ampliáveis
 - Tocar na foto de um equipamento/espaço a amplia em tela cheia (como a foto do usuário): na ficha do equipamento (com uma lupa no canto da foto), na ficha da reserva, no resumo da nova reserva, nas miniaturas dos cartões de reserva (sem abrir a ficha), em Coordenação › Recursos e no Histórico de uso. No estoque, a foto da ficha do material também amplia. O botão "voltar" do celular fecha a foto ampliada.
 

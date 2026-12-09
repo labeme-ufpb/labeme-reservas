@@ -8,11 +8,53 @@
 
 // Sessão: mantida pelo Firebase Authentication (continua aberta ao fechar o navegador)
 function authUid() { return (fb && fb.auth.currentUser) ? fb.auth.currentUser.uid : null; }
-function currentUser() {
+function realCurrentUser() {
   const id = authUid(); if (!id) return null;
   const u = getUser(id);
   if (!u || u.active === false) return null;
   return u;
+}
+/* ---------- v11.29: "Ver como usuário comum" (só a coordenação) ----------
+   Só muda o que ESTE aparelho mostra: currentUser() passa a responder role = 'user'
+   (o perfil real no banco não muda; as gravações continuam sendo da conta da coordenação).
+   Vale até sair do modo ou sair da conta (fica guardado só nesta aba do navegador). */
+let _previewAsUser = false;
+try { _previewAsUser = sessionStorage.getItem('labemePreviewUser') === '1'; } catch (_) {}
+const _previewProxies = new WeakMap();
+function previewProxyOf(u) {
+  if (!_previewProxies.has(u)) _previewProxies.set(u, new Proxy(u, {
+    get(t, k) { return k === 'role' ? 'user' : k === '__realRole' ? t.role : k === '__isPreview' ? true : t[k]; }
+  }));
+  return _previewProxies.get(u);
+}
+function currentUser() {
+  const u = realCurrentUser();
+  if (!u || !_previewAsUser || u.role !== 'admin') return u;
+  return previewProxyOf(u);
+}
+function isPreviewingAsUser() { return _previewAsUser && realCurrentUser()?.role === 'admin'; }
+function setPreviewAsUser(on) {
+  const real = realCurrentUser();
+  if (on && real?.role !== 'admin') return;
+  _previewAsUser = !!on;
+  try { on ? sessionStorage.setItem('labemePreviewUser', '1') : sessionStorage.removeItem('labemePreviewUser'); } catch (_) {}
+  if (typeof closeModal === 'function') closeModal();
+  if (typeof resetCalendarPrefs === 'function') resetCalendarPrefs(currentUser());
+  refreshAuthUI();
+  showView(on ? 'calendar' : 'admin');
+  toast(on ? 'Modo usuário comum: você está vendo o sistema como um usuário comum.' : 'Você voltou ao painel da coordenação.', 'info');
+}
+function renderPreviewBanner() {
+  let bar = document.getElementById('previewBanner');
+  const on = isPreviewingAsUser();
+  document.body.classList.toggle('previewing-user', on);
+  if (!on) { bar?.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'previewBanner'; bar.className = 'preview-banner'; bar.setAttribute('role', 'status');
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML = `<span class="preview-banner-txt">${icon('eye', 16)} <strong>Modo usuário comum</strong><span class="preview-banner-sub"> — é assim que alunos e usuários veem o sistema. O que você fizer aqui é real.</span></span>
+    <button type="button" class="btn small" onclick="setPreviewAsUser(false)">Voltar à coordenação</button>`;
 }
 function isAdmin() { return currentUser()?.role === 'admin'; }
 function isTechnician() { const r = currentUser()?.role; return r === 'technician' || r === 'admin'; }
@@ -202,12 +244,14 @@ async function applySignupMerge(u, m) {
 
 function doLogout() {
   closeMobileNav();
+  if (_previewAsUser) { _previewAsUser = false; try { sessionStorage.removeItem('labemePreviewUser'); } catch (_) {} renderPreviewBanner(); }
   forgetPhotoReminder();   // na próxima entrada (mesmo nesta aba) o lembrete da foto volta
   window._afterLogin = null;
   fb.auth.signOut().then(() => toast('Sessão encerrada.'));
 }
 
 function refreshAuthUI() {
+  renderPreviewBanner();
   const u = currentUser();
   const show = (id, cond) => { const el = document.getElementById(id); if (el) el.hidden = !cond; };
   show('nav-auth', !u);

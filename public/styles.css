@@ -2954,3 +2954,10 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
 .res-row-img.zoomable { cursor: zoom-in; }
 .photo-zoom:has(> .detail-photo) { margin-bottom: 14px; }
 .photo-zoom > .detail-photo { margin-bottom: 0; display: block; }
+/* v11.29: modo "ver como usuário comum" (coordenação) */
+.preview-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 250; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #E8B341; color: #092B4D; box-shadow: 0 -4px 16px rgba(9, 43, 77, .2); font-size: 14px; }
+.preview-banner-txt { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.preview-banner .btn { background: #092B4D; border-color: #092B4D; color: #fff; min-height: 40px; }
+body.previewing-user { padding-bottom: 64px; }
+@media (max-width: 600px) { .preview-banner-sub { display: none; } }
