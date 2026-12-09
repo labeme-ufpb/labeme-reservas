@@ -31,6 +31,10 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.25 (09/12/2026) — Histórico de uso
+- Nova aba "Histórico de uso" na Coordenação: escolha um equipamento/espaço (ou todos) e veja quem usou e quando, do mais recente ao mais antigo, agrupado por mês — pessoa com cor do vínculo, horário (ou dias), finalidade/projeto e o registro de início/conclusão/devolução (quem e quando). Totais de usos, horas, pessoas e último uso; filtros por pessoa/vínculo/orientador/projeto e período; exportação em CSV.
+- Na aba Recursos, cada equipamento ganhou o botão "Histórico de uso", que abre o histórico já filtrado.
+
 ### v11.24 (09/12/2026) — QR Code do sistema no Painel técnico
 - Botão "QR Code do sistema" no topo do Painel técnico: mostra o QR que leva a https://labeme-reservas.web.app/, com "Enviar link pelo WhatsApp" (abre o WhatsApp com a mensagem e o link), "Compartilhar imagem do QR" (no celular abre a folha de compartilhamento, onde se escolhe o WhatsApp; no computador baixa a imagem), "Baixar imagem" (PNG 1080×1350 com o logo do LABEME, o QR e o endereço) e "Copiar link".
 

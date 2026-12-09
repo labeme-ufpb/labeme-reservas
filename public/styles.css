@@ -2892,3 +2892,32 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
 .btn.wa-btn { background: #1F8F4E; border-color: #1F8F4E; color: #fff; grid-column: 1 / -1; }
 .btn.wa-btn:hover { background: #18773f; border-color: #18773f; color: #fff; }
 @media (max-width: 520px) { .sys-qr-actions { grid-template-columns: 1fr; } }
+/* v11.25: Coordenação › Histórico de uso */
+.hist-filters { flex-wrap: wrap; }
+.hist-res-pick select { min-width: 260px; max-width: 100%; }
+.hist-head { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; }
+.hist-head-img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; }
+.hist-head-img.ph { display: grid; place-items: center; background: var(--gray-100, #eef1f5); color: var(--gray-500, #616e7c); }
+.hist-head-name { font-size: 18px; font-weight: 700; color: var(--labeme-navy); }
+.hist-kpis { margin: 14px 0 6px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.hist-side { grid-area: side; }
+.hist-month h3 { margin: 20px 0 8px; font-size: 15px; color: var(--labeme-navy); }
+.hist-list { display: flex; flex-direction: column; gap: 8px; }
+.hist-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lead main side"; align-items: center; column-gap: 14px; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: #fff; border: 1px solid var(--gray-200, #e4e8ee); border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+.hist-row:hover { border-color: var(--gray-300, #cfd6df); background: #fbfcfe; }
+.hist-row:focus-visible { outline: 2px solid var(--labeme-navy); outline-offset: 2px; }
+.hist-main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hist-res { font-weight: 700; color: var(--labeme-navy); }
+.hist-who { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.hist-name { font-weight: 600; }
+.hist-who .cat-ring .user-avatar { width: 26px; height: 26px; font-size: 10px; }
+.hist-meta { font-size: 13px; color: var(--gray-600, #52606d); overflow-wrap: anywhere; }
+.hist-trail { font-size: 12px; color: var(--gray-500, #616e7c); }
+@media (max-width: 760px) {
+  .hist-row { grid-template-columns: 54px minmax(0, 1fr); grid-template-areas: "lead main" "lead side"; align-items: start; row-gap: 8px; padding: 12px; }
+  .hist-row .res-row-lead { grid-area: lead; flex-direction: column; gap: 8px; }
+  .hist-main { grid-area: main; } .hist-side { grid-area: side; }
+  .hist-res-pick, .hist-res-pick select { width: 100%; min-width: 0; }
+}
+.hist-month h3 .agenda-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; font-size: 11px; font-weight: 700; border-radius: 10px; background: var(--gray-100); color: var(--gray-700); vertical-align: 2px; }

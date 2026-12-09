@@ -7,11 +7,12 @@
 let adminTab = 'pending';
 let adminResSearch = '', adminUserSearch = '', adminUserCat = 'all';
 let allResFilters = { status: 'all', from: '', to: '', q: '' };
+let histFilters = { resourceId: 'all', q: '', from: '', to: '' };   // v11.25: Histórico de uso
 let reportPeriod = 'semester';
 
 const ADMIN_TABS = [
   ['pending', 'Pendentes', 'clock'], ['today', 'Hoje', 'calendar'], ['week', 'Próximos 7 dias', 'calendar'], ['future', 'Reservas futuras', 'calendar'], ['returns', 'Devoluções', 'camera'], ['resources', 'Recursos', 'box'], ['maintenance', 'Manutenção', 'wrench'],
-  ['users', 'Usuários', 'users'], ['announcements', 'Avisos', 'megaphone'], ['all-res', 'Reservas', 'list'], ['reports', 'Relatórios', 'chart'],
+  ['users', 'Usuários', 'users'], ['announcements', 'Avisos', 'megaphone'], ['all-res', 'Reservas', 'list'], ['history', 'Histórico de uso', 'history'], ['reports', 'Relatórios', 'chart'],
   ['settings', 'Configurações', 'settings'], ['backup', 'Backup', 'database']
 ];
 
@@ -61,7 +62,7 @@ function renderAdmin() {
     card('maintenance', 'accent-navy', 'Em manutenção', maint, `de ${window.db.resources.filter(r => r.active).length} recursos ativos`);
 
   const content = document.getElementById('adminContent');
-  const fn = { pending: adminPending, today: adminToday, week: adminWeek, future: adminFuture, returns: adminReturns, resources: adminResources, maintenance: maintenanceOverviewHtml, users: adminUsers, announcements: adminAnnouncements, 'all-res': adminAllReservations,
+  const fn = { pending: adminPending, today: adminToday, week: adminWeek, future: adminFuture, returns: adminReturns, resources: adminResources, maintenance: maintenanceOverviewHtml, users: adminUsers, announcements: adminAnnouncements, 'all-res': adminAllReservations, history: adminHistory,
     reports: adminReports, settings: adminSettings, backup: adminBackup }[adminTab] || adminPending;
   content.innerHTML = fn();
 }
@@ -124,6 +125,7 @@ function adminResources() {
           <td class="col-rules small">${(() => { const rules = [r.requiresTechnicianPresence && 'Técnico', r.requiresReturnPhoto && 'Foto'].filter(Boolean).join(' · '); return rules ? `<span class="m-label">Exige: </span>${rules}` : '<span class="m-hide">—</span>'; })()}</td>
           <td class="col-st">${st}</td>
           <td class="col-act right"><div class="row-actions">
+            <button class="icon-btn" title="Histórico de uso" aria-label="Histórico de uso de ${escapeHtml(r.name)}" onclick="openResourceHistory('${r.id}')">${icon('history', 16)}</button>
             <button class="icon-btn" title="Editar" aria-label="Editar ${escapeHtml(r.name)}" onclick="openResourceModal('${r.id}')">${icon('edit', 16)}</button>
             <button class="icon-btn danger" title="Excluir" aria-label="Excluir ${escapeHtml(r.name)}" onclick="deleteResource('${r.id}')">${icon('trash', 16)}</button>
           </div></td></tr>`;
@@ -524,6 +526,103 @@ function adminAllReservations() {
       ${list.length ? `<div class="res-list">${list.slice(0, 200).map(r => reservationRow(r, { quick: true })).join('')}</div>${list.length > 200 ? `<div class="small muted center mt-4">Mostrando 200 de ${list.length}. Refine os filtros ou exporte o CSV.</div>` : ''}` : emptyBox('Nenhuma reserva com esses filtros.', 'search')}
     </div>`, actions);
 }
+/* ---------- v11.25: Histórico de uso (quem usou e quando, por equipamento) ----------
+   Conta como uso: em uso, aguardando conferência, devolvida, concluída e aprovada de hoje ou de antes.
+   (Aprovadas que já passaram viram "concluída" automaticamente na manutenção diária.) */
+const HIST_STATUSES = ['approved', 'in_use', 'awaiting_return', 'returned', 'completed'];
+function historyList() {
+  const f = histFilters, today = todayISO(), t = normalizeTxt(f.q);
+  return window.db.reservations.filter(r => {
+    if (!HIST_STATUSES.includes(r.status) || r.date > today) return false;
+    if (f.resourceId !== 'all' && r.resourceId !== f.resourceId) return false;
+    if (f.from && resEnd(r) < f.from) return false;
+    if (f.to && r.date > f.to) return false;
+    if (t) { const u = getUser(r.userId); if (!normalizeTxt([u?.name, u?.email, CATEGORY_LABELS[u?.category], u?.advisor, r.purpose, r.project].join(' ')).includes(t)) return false; }
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date) || reservationRange(b).start.localeCompare(reservationRange(a).start));
+}
+function openResourceHistory(id) {
+  histFilters = { resourceId: id, q: '', from: '', to: '' };
+  if (typeof closeModal === 'function') closeModal();
+  if (currentView !== 'admin') showView('admin');
+  openAdminCard('history');
+}
+function histTrail(r) {
+  const h = Array.isArray(r.history) ? r.history : [];
+  const who = id => id === 'system' ? 'sistema' : shortName(userName(id), 2);
+  const at = ms => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const parts = [];
+  const ci = h.find(e => e.action === 'check_in');
+  if (ci) parts.push(`início registrado ${at(ci.at)} por ${escapeHtml(who(ci.by))}`);
+  const rs = h.find(e => e.action === 'return_sent');
+  if (rs) parts.push(`devolução enviada ${at(rs.at)}`);
+  const end = [...h].reverse().find(e => ['completed', 'return_confirmed', 'auto_completed'].includes(e.action));
+  if (end) parts.push(end.action === 'auto_completed' ? 'concluída automaticamente' : `${end.action === 'return_confirmed' ? 'devolução conferida' : 'concluída'} ${at(end.at)} por ${escapeHtml(who(end.by))}`);
+  return parts.join(' · ');
+}
+function histRowHtml(r, showRes) {
+  const u = getUser(r.userId), res = getResource(r.resourceId);
+  const rg = reservationRange(r), hrs = reservationHours(r);
+  const nDays = Math.round((parseISO(resEnd(r)) - parseISO(r.date)) / 864e5) + 1;
+  const when = isMultiDay(r) ? `${fmtDateShort(r.date)} a ${fmtDateShort(resEnd(r))} · ${nDays} dias` : `${rg.start}–${rg.end} · ${String(Math.round(hrs * 10) / 10).replace('.', ',')} h`;
+  const trail = histTrail(r);
+  const st = r.status === 'approved' ? '<span class="pill approved">Aprovada</span>' : statusPill(r.status);
+  return `<button type="button" class="hist-row" onclick="showResDetail('${r.id}')">
+    ${resRowLeadHtml(r.date, res, { noImg: !showRes })}
+    <div class="hist-main">
+      ${showRes ? `<div class="hist-res">${escapeHtml(res?.name || 'Recurso removido')}${r.quantity > 1 ? ` ×${r.quantity}` : ''}</div>` : ''}
+      <div class="hist-who">${u ? categoryAvatar(u, 'small') : ''}<span class="hist-name">${escapeHtml(u?.name || 'Usuário removido')}</span>${u ? categoryPill(u.category) : ''}</div>
+      <div class="hist-meta">${when}${r.purpose ? ` · ${escapeHtml(r.purpose)}` : ''}${r.project ? ` · ${escapeHtml(r.project)}` : ''}</div>
+      ${trail ? `<div class="hist-trail">${trail}</div>` : ''}
+    </div>
+    <div class="hist-side">${st}</div>
+  </button>`;
+}
+function adminHistory() {
+  const f = histFilters, list = historyList();
+  const res = f.resourceId !== 'all' ? getResource(f.resourceId) : null;
+  if (f.resourceId !== 'all' && !res) f.resourceId = 'all';
+  const groups = {};
+  [...window.db.resources].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }))
+    .forEach(r => (groups[r.group || (r.type === 'space' ? 'Espaços' : 'Outros')] ||= []).push(r));
+  const options = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(g =>
+    `<optgroup label="${escapeHtml(g)}">${groups[g].map(r => `<option value="${r.id}" ${f.resourceId === r.id ? 'selected' : ''}>${escapeHtml(r.name)}${r.active ? '' : ' (inativo)'}</option>`).join('')}</optgroup>`).join('');
+  const hours = list.reduce((s, r) => s + reservationHours(r), 0);
+  const people = new Set(list.map(r => r.userId)).size;
+  const last = list[0];
+  const kpis = `<div class="kpi-grid hist-kpis">
+      <div class="kpi"><span class="kpi-n">${list.length}</span><span class="kpi-l">usos</span></div>
+      <div class="kpi"><span class="kpi-n">${String(Math.round(hours * 10) / 10).replace('.', ',')}</span><span class="kpi-l">horas</span></div>
+      <div class="kpi"><span class="kpi-n">${people}</span><span class="kpi-l">pessoas</span></div>
+      <div class="kpi"><span class="kpi-n">${last ? last.date.split('-').reverse().join('/') : '—'}</span><span class="kpi-l">último uso</span></div>
+    </div>`;
+  const head = res ? (() => { const img = safeImg(res.photo); return `<div class="hist-head">
+      ${img ? `<img src="${img}" alt="" class="hist-head-img">` : `<div class="hist-head-img ph">${icon('box', 22)}</div>`}
+      <div><div class="hist-head-name">${escapeHtml(res.name)}</div><div class="small muted">${escapeHtml([res.model, res.patrimonio && 'Pat. ' + res.patrimonio, res.location].filter(Boolean).join(' · ') || '—')}</div></div>
+    </div>`; })() : '';
+  // agrupa por mês
+  const months = {};
+  list.slice(0, 300).forEach(r => (months[r.date.slice(0, 7)] ||= []).push(r));
+  const monthName = ym => { const s = new Date(ym + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const body = list.length ? Object.entries(months).map(([ym, rs]) => `<section class="hist-month"><h3>${monthName(ym)} <span class="agenda-count">${rs.length}</span></h3>
+      <div class="hist-list">${rs.map(r => histRowHtml(r, f.resourceId === 'all')).join('')}</div></section>`).join('')
+      + (list.length > 300 ? `<div class="small muted center mt-4">Mostrando os 300 usos mais recentes de ${list.length}. Use o período ou exporte o CSV.</div>` : '')
+    : emptyBox(f.resourceId === 'all' && !f.q && !f.from && !f.to ? 'Nenhum uso registrado ainda.' : 'Nenhum uso encontrado com esses filtros.', 'history');
+  const actions = `<button class="btn" onclick="exportReservationsCSV(historyList())">${icon('download', 16)} Exportar CSV (${list.length})</button>`;
+  return panel('Histórico de uso', 'Quem usou cada equipamento ou espaço, e quando. Toque num uso para ver a ficha completa.',
+    `<div class="panel-body">
+      <div class="filter-bar hist-filters">
+        <label class="hist-res-pick"><span class="sr-only">Equipamento ou espaço</span>
+          <select onchange="histFilters.resourceId=this.value;renderAdmin()" aria-label="Equipamento ou espaço"><option value="all" ${f.resourceId === 'all' ? 'selected' : ''}>Todos os equipamentos e espaços</option>${options}</select></label>
+        <div class="input-icon grow">${icon('search', 16)}<input type="search" placeholder="Pessoa, vínculo, orientador, projeto…" value="${escapeHtml(f.q)}" oninput="histFilters.q=this.value;debouncedAdmin()"></div>
+        <label class="inline-label">De <input type="date" value="${f.from}" onchange="histFilters.from=this.value;renderAdmin()"></label>
+        <label class="inline-label">Até <input type="date" value="${f.to}" onchange="histFilters.to=this.value;renderAdmin()"></label>
+        ${f.resourceId !== 'all' || f.q || f.from || f.to ? `<button class="btn small" onclick="histFilters={resourceId:'all',q:'',from:'',to:''};renderAdmin()">Limpar filtros</button>` : ''}
+      </div>
+      ${head}${kpis}${body}
+    </div>`, actions);
+}
+
 function exportReservationsCSV(list = filteredAllReservations()) {
   const rows = [['Data','Data final','Início','Fim','Horas','Recurso','Grupo','Quantidade','Solicitante','E-mail','Categoria','Orientador','Atividade','Projeto','Descrição','Status','Criada em','Decidida por','Motivo recusa/cancelamento']];
   list.forEach(r => {

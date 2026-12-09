@@ -751,14 +751,14 @@ function renderMyReservations() {
 /* Linha de reserva reutilizável (minhas reservas, técnico, admin) */
 /* v11.20: coluna da esquerda do cartão = data em destaque + miniatura do recurso logo abaixo (no celular);
    no computador as duas ficam lado a lado. O resto do cartão fica livre para as informações. */
-function resRowLeadHtml(dateISO, res) {
+function resRowLeadHtml(dateISO, res, { noImg = false } = {}) {
   const d = parseISO(dateISO), isToday = dateISO === todayISO();
   const wd = isToday ? 'hoje' : d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
   const mo = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
   const img = safeImg(res?.photo);
   return `<div class="res-row-lead">
       <div class="res-row-date${isToday ? ' is-today' : ''}"><span class="w">${wd}</span><span class="d">${d.getDate()}</span><span class="m">${mo}</span></div>
-      ${img ? `<img src="${img}" alt="" class="res-row-img" loading="lazy">` : `<div class="res-row-img ph">${icon('box', 18)}</div>`}
+      ${noImg ? '' : img ? `<img src="${img}" alt="" class="res-row-img" loading="lazy">` : `<div class="res-row-img ph">${icon('box', 18)}</div>`}
     </div>`;
 }
 function reservationRow(r, { showUser = true, quick = false } = {}) {
