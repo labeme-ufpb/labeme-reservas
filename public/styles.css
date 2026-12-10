@@ -2968,3 +2968,56 @@ body.previewing-user { padding-bottom: 64px; }
 .res-row-line svg { flex: none; color: var(--gray-400, #9aa5b1); }
 .res-row-qty { color: var(--labeme-navy, #092B4D); font-weight: 600; }
 .res-row-desc { font-size: 13px; color: var(--gray-800, #323f4b); margin-top: 2px; }
+
+/* ---- v11.32: topo do calendário condensado ---- */
+.summary-strip.sumc { display: flex; align-items: center; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; padding: 10px 14px; }
+.sumc button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.sumc-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.sumc .sumc-chip { font-size: 13px; padding: 4px 11px; border-radius: 999px; background: #E6F0EA; color: var(--labeme-green-dark); white-space: nowrap; }
+.sumc-chip b { font-weight: 700; margin-right: 2px; }
+.sumc .sumc-chip.zero { background: var(--gray-100); color: var(--gray-500); }
+.sumc .sumc-chip.warn { background: #FBF1DA; color: #8A6100; }
+.sumc .sumc-chip.alert { background: #FBE4E4; color: var(--danger); }
+.sumc .sumc-next { display: flex; align-items: flex-start; gap: 7px; font-size: 13.5px; color: var(--gray-700); min-width: 0; }
+.sumc-next svg { flex-shrink: 0; color: var(--labeme-petrol); margin-top: 2px; }
+.sumc-next-body { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.sumc-name { color: var(--labeme-navy); font-weight: 600; }
+.sumc .sumc-next:hover .sumc-name { text-decoration: underline; }
+.cal-toolbar .cal-nav .cal-period { min-width: 210px; text-align: center; margin: 0; }
+.cal-toolbar .cal-filters { flex: 1 1 100%; margin: 0; padding-top: 10px; border-top: 1px solid var(--gray-100); }
+.cal-toolbar .cal-filter { flex-wrap: nowrap; }
+.cal-toolbar .cal-filter .switch-toggle { white-space: nowrap; }
+.only-short { display: none; }
+@media (max-width: 720px) {
+  #view-calendar .page-head p { display: none; }
+  #view-calendar .page-head-inner { padding: 12px 16px; }
+  #view-calendar .page-head .eyebrow { margin-bottom: 2px; font-size: 10px; }
+  #view-calendar .page-head h1 { font-size: 20px; }
+  #view-calendar main { padding-top: 10px; }
+  .summary-strip.sumc { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px; margin-bottom: 8px; }
+  .sumc .sumc-chip { font-size: 12.5px; padding: 3px 10px; }
+  .sumc .sumc-next { font-size: 13px; }
+  .cal-toolbar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 8px 10px; margin-bottom: 10px; }
+  .cal-toolbar .cal-nav { gap: 6px; }
+  .cal-toolbar .cal-nav .icon-btn.lg { width: 34px; height: 34px; flex-shrink: 0; }
+  .cal-toolbar .cal-nav .cal-period { order: 0; width: auto; min-width: 0; flex: 1 1 auto; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-toolbar .cal-nav .btn { height: 34px; padding: 0 10px; font-size: 13px; flex-shrink: 0; }
+  .cal-toolbar .seg { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .cal-toolbar .seg button { padding: 6px 4px; text-align: center; }
+  .cal-toolbar .cal-filters { padding-top: 0; border-top: 0; }
+  .cal-toolbar .cal-filter { flex-wrap: nowrap; gap: 8px; align-items: center; }
+  .cal-toolbar .cal-filter .fctl { flex: 1 1 auto; min-width: 0; gap: 0; }
+  .cal-toolbar .cal-filter .fctl > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cal-toolbar .picker-btn { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+  .cal-toolbar .switch-toggle { gap: 6px; font-size: 13px; min-height: 36px; white-space: nowrap; flex-shrink: 0; }
+  .cal-toolbar .switch-toggle .track { width: 34px; height: 20px; }
+  .cal-toolbar .switch-toggle .track::after { width: 14px; height: 14px; }
+  .cal-toolbar .switch-toggle input:checked + .track::after { transform: translateX(14px); }
+  .only-long { display: none; } .only-short { display: inline; }
+  .preview-banner { flex-wrap: nowrap; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+  .preview-banner-sub { display: none; }
+  .preview-banner .btn.small { padding: 5px 10px; min-height: 0; height: auto; font-size: 12.5px; white-space: nowrap; }
+  body.previewing-user { padding-bottom: 50px; }
+}
+.pb-short { display: none; }
+@media (max-width: 380px) { .pb-long { display: none; } .pb-short { display: inline; } }

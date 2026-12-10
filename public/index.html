@@ -76,17 +76,17 @@
     <div class="cal-toolbar">
       <div class="cal-nav">
         <button class="icon-btn lg" onclick="navCal(-1)" aria-label="Período anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 class="cal-period" id="calPeriod" aria-live="polite">—</h2>
         <button class="icon-btn lg" onclick="navCal(1)" aria-label="Próximo período"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <button class="btn" onclick="navCal(0)">Hoje</button>
       </div>
-      <h2 class="cal-period" id="calPeriod" aria-live="polite">—</h2>
       <div class="seg" role="group" aria-label="Modo de visualização">
         <button id="calBtn-month" onclick="setCalView('month')">Mês</button>
         <button id="calBtn-week" onclick="setCalView('week')">Semana</button>
         <button id="calBtn-agenda" onclick="setCalView('agenda')">Agenda</button>
       </div>
+      <div class="cal-filters" id="calFilters"></div>
     </div>
-    <div class="cal-filters" id="calFilters"></div>
     <div id="calendarMount"></div>
   </main>
 </section>
@@ -280,7 +280,7 @@
 
 
 <!-- Firebase (SDK 10.14.1, cópia local) -->
-<script>window.APP_BUILD = '11.31';</script>
+<script>window.APP_BUILD = '11.32';</script>
 <script src="js/vendor/firebase-app-compat.js"></script>
 <script src="js/vendor/firebase-auth-compat.js"></script>
 <script src="js/vendor/firebase-firestore-compat.js"></script>

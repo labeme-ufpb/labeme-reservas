@@ -54,7 +54,7 @@ function renderPreviewBanner() {
     document.body.appendChild(bar);
   }
   bar.innerHTML = `<span class="preview-banner-txt">${icon('eye', 16)} <strong>Modo usuário comum</strong><span class="preview-banner-sub"> — é assim que alunos e usuários veem o sistema. O que você fizer aqui é real.</span></span>
-    <button type="button" class="btn small" onclick="setPreviewAsUser(false)">Voltar à coordenação</button>`;
+    <button type="button" class="btn small" onclick="setPreviewAsUser(false)"><span class="pb-long">Voltar à coordenação</span><span class="pb-short">Voltar</span></button>`;
 }
 function isAdmin() { return currentUser()?.role === 'admin'; }
 function isTechnician() { const r = currentUser()?.role; return r === 'technician' || r === 'admin'; }

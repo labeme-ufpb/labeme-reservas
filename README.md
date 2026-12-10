@@ -31,6 +31,11 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.32 (10/12/2026) — topo do calendário mais compacto
+- Resumo pessoal virou etiquetas ("3 futuras", "0 pendentes", devolução atrasada em vermelho) e a próxima reserva em duas linhas: data e turno em cima, nome do equipamento inteiro embaixo.
+- Barra do calendário: ‹ período › Hoje numa linha, Mês/Semana/Agenda na outra; filtro de equipamento e "Só minhas" lado a lado dentro do mesmo cartão.
+- No celular: some a frase do topo da Agenda e a faixa do "Modo usuário comum" fica numa linha ("Voltar" em telas estreitas). O calendário começa ~300 px mais acima.
+
 ### v11.31 (10/12/2026) — nova ordem das informações nos cartões de reserva
 - Cada cartão de reserva mostra, nesta ordem: item; quantidade (quando o recurso tem mais de uma unidade ou a reserva é de mais de uma); data, horário e número de dias (ex.: "qua., 09/12 a sex., 11/12 · 3 dias" ou "qui., 10/12 · Tarde (13:00–16:00)"); nome de quem reservou (até 3 nomes); descrição em até 2 linhas. O local saiu do cartão (continua na ficha da reserva).
 

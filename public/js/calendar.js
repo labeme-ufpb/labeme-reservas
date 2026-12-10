@@ -95,7 +95,7 @@ function renderCalendarToolbar() {
           ${sel ? `<button type="button" class="icon-btn" aria-label="Limpar filtro" title="Limpar filtro" onclick="setResourceFilter('all')">${icon('x', 16)}</button>` : ''}
         </div>
       </div>
-      ${me ? `<label class="switch-toggle"><input type="checkbox" id="calOnlyMine" ${calOnlyMine ? 'checked' : ''} onchange="toggleOnlyMine(this.checked)"><span class="track" aria-hidden="true"></span><span>Só as minhas reservas</span></label>` : ''}
+      ${me ? `<label class="switch-toggle"><input type="checkbox" id="calOnlyMine" ${calOnlyMine ? 'checked' : ''} onchange="toggleOnlyMine(this.checked)"><span class="track" aria-hidden="true"></span><span><span class="only-long">Só as minhas reservas</span><span class="only-short">Só minhas</span></span></label>` : ''}
     </div>
     <div class="cal-legend" aria-label="Legenda">
       <span><i class="ev-approved"></i>Aprovada</span><span><i class="ev-pending"></i>Pendente</span>
@@ -140,11 +140,16 @@ function renderCalendarSummary() {
   const mine = window.db.reservations.filter(r => r.userId === u.id);
   const next = mine.filter(r => resEnd(r) >= todayISO() && ['approved','pending','in_use'].includes(r.status)).sort((a, b) => (a.date + reservationRange(a).start).localeCompare(b.date + reservationRange(b).start));
   const overdue = mine.filter(isOverdueReturn);
-  el.innerHTML = `<div class="summary-strip">
-    <div class="sum-item"><span class="sum-n">${next.length}</span><span class="sum-l">reserva(s) futura(s)</span></div>
-    <div class="sum-item"><span class="sum-n">${mine.filter(r => r.status === 'pending').length}</span><span class="sum-l">aguardando aprovação</span></div>
-    ${overdue.length ? `<button class="sum-item alert" onclick="showView('myres');setMyResFilter('action')"><span class="sum-n">${overdue.length}</span><span class="sum-l">devolução atrasada</span></button>` : ''}
-    <div class="sum-next">${next[0] ? `<span class="small muted">Próxima:</span> <button class="linklike" onclick="showResDetail('${next[0].id}')"><strong>${escapeHtml(resourceName(next[0].resourceId))}</strong> · ${fmtDateShort(next[0].date)} · ${slotText(next[0])}</button>` : '<span class="small muted">Nenhuma reserva futura.</span>'}</div>
+  const pend = mine.filter(r => r.status === 'pending').length;
+  const n = next[0];
+  const when = n ? `${fmtDateShort(n.date)} · ${isMultiDay(n) ? slotText(n) : n.mode === 'slot' ? escapeHtml(`${n.slot.start}–${n.slot.end}`) : escapeHtml(TURNO_LABELS[n.slot?.turno] || n.slot?.turno || '')}` : '';
+  el.innerHTML = `<div class="summary-strip sumc">
+    <div class="sumc-chips">
+      <button type="button" class="sumc-chip" onclick="showView('myres')"><b>${next.length}</b> ${next.length === 1 ? 'futura' : 'futuras'}</button>
+      <button type="button" class="sumc-chip ${pend ? 'warn' : 'zero'}" onclick="showView('myres')"><b>${pend}</b> ${pend === 1 ? 'pendente' : 'pendentes'}</button>
+      ${overdue.length ? `<button type="button" class="sumc-chip alert" onclick="showView('myres');setMyResFilter('action')"><b>${overdue.length}</b> devolução atrasada</button>` : ''}
+    </div>
+    ${n ? `<button type="button" class="sumc-next" onclick="showResDetail('${n.id}')">${icon('clock', 15)}<span class="sumc-next-body"><span class="sumc-when">Próxima: ${when}</span><strong class="sumc-name">${escapeHtml(resourceName(n.resourceId))}</strong></span></button>` : '<span class="sumc-next small muted">Nenhuma reserva futura.</span>'}
   </div>`;
 }
 
