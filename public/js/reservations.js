@@ -762,6 +762,14 @@ function resRowLeadHtml(dateISO, res, { noImg = false } = {}) {
       ${noImg ? '' : img ? `<img src="${img}" alt="Foto de ${escapeHtml(res?.name || '')} (toque para ampliar)" title="Ampliar foto" class="res-row-img zoomable" loading="lazy" onclick="event.stopPropagation();viewResourcePhoto('${res.id}')">` : `<div class="res-row-img ph">${icon('box', 18)}</div>`}
     </div>`;
 }
+/* v11.31: ordem do cartão — item; quantidade (se houver); data, hora e dias; nome (até 3 nomes); descrição (até 2 linhas) */
+function resRowWhen(r) {
+  if (isMultiDay(r)) {
+    const n = resDayCount(r);
+    return n > 1 ? `${fmtDateShort(r.date)} a ${fmtDateShort(resEnd(r))} · ${n} dias` : `${fmtDateShort(r.date)} · dia inteiro`;
+  }
+  return `${fmtDateShort(r.date)} · ${slotText(r)}`;
+}
 function reservationRow(r, { showUser = true, quick = false } = {}) {
   const res = getResource(r.resourceId);
   const overdue = isOverdueReturn(r);
@@ -775,9 +783,11 @@ function reservationRow(r, { showUser = true, quick = false } = {}) {
   return `<div class="res-row ${overdue ? 'overdue' : ''}" role="button" tabindex="0" onclick="showResDetail('${r.id}')" onkeydown="if(event.key==='Enter')showResDetail('${r.id}')">
     ${resRowLeadHtml(r.date, res)}
     <div class="res-row-main">
-      <strong>${escapeHtml(res?.name || 'Recurso removido')}${r.quantity > 1 ? ` <span class="muted">×${r.quantity}</span>` : ''}</strong>
-      <span class="small muted">${slotText(r)}${showUser ? ' · ' + escapeHtml(userName(r.userId)) : ''}${res?.location ? ' · ' + escapeHtml(res.location) : ''}</span>
-      ${showUser && r.purpose ? `<span class="small clamp1">${escapeHtml(r.purpose)}</span>` : ''}
+      <strong class="res-row-title">${escapeHtml(res?.name || 'Recurso removido')}</strong>
+      ${(r.quantity || 1) > 1 || (res?.totalQuantity || 1) > 1 ? `<span class="res-row-line res-row-qty">${icon('layers', 13)} Quantidade: ${r.quantity || 1}</span>` : ''}
+      <span class="res-row-line">${icon('calendar', 13)} ${resRowWhen(r)}</span>
+      ${showUser ? `<span class="res-row-line">${icon('user', 13)} ${escapeHtml(shortName(userName(r.userId), 3))}</span>` : ''}
+      ${r.purpose ? `<span class="res-row-desc clamp2">${escapeHtml(r.purpose)}</span>` : ''}
     </div>
     <div class="res-row-side">
       ${res?.requiresTechnicianPresence && ['approved','pending'].includes(r.status) ? `<span class="pill tech-required">Técnico obrig.</span>` : ''}

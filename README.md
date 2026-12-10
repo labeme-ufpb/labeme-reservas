@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.31 (10/12/2026) — nova ordem das informações nos cartões de reserva
+- Cada cartão de reserva mostra, nesta ordem: item; quantidade (quando o recurso tem mais de uma unidade ou a reserva é de mais de uma); data, horário e número de dias (ex.: "qua., 09/12 a sex., 11/12 · 3 dias" ou "qui., 10/12 · Tarde (13:00–16:00)"); nome de quem reservou (até 3 nomes); descrição em até 2 linhas. O local saiu do cartão (continua na ficha da reserva).
+
 ### v11.30 (10/12/2026) — vínculo "Funcionário terceirizado"
 - Novo vínculo no cadastro (e no "Complete seu cadastro", na edição de usuário pela coordenação e no filtro/legenda de Usuários): Funcionário terceirizado, com cor própria (marrom). Não pede orientador nem instituição. Começa fora da aprovação automática (a coordenação pode incluí-lo em Configurações). Regras do Firestore atualizadas para aceitar o novo vínculo.
 

@@ -2961,3 +2961,10 @@ button.stat-card:focus-visible { outline: 2px solid var(--labeme-navy, #0d3257);
 .preview-banner .btn { background: #092B4D; border-color: #092B4D; color: #fff; min-height: 40px; }
 body.previewing-user { padding-bottom: 64px; }
 @media (max-width: 600px) { .preview-banner-sub { display: none; } }
+/* v11.31: linhas do cartão de reserva (item, quantidade, quando, quem, descrição) */
+.res-row-main { gap: 3px; }
+.res-row-title { font-size: 15px; line-height: 1.3; }
+.res-row-line { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gray-600, #52606d); min-width: 0; }
+.res-row-line svg { flex: none; color: var(--gray-400, #9aa5b1); }
+.res-row-qty { color: var(--labeme-navy, #092B4D); font-weight: 600; }
+.res-row-desc { font-size: 13px; color: var(--gray-800, #323f4b); margin-top: 2px; }
