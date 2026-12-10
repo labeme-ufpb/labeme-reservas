@@ -31,6 +31,9 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.30 (10/12/2026) — vínculo "Funcionário terceirizado"
+- Novo vínculo no cadastro (e no "Complete seu cadastro", na edição de usuário pela coordenação e no filtro/legenda de Usuários): Funcionário terceirizado, com cor própria (marrom). Não pede orientador nem instituição. Começa fora da aprovação automática (a coordenação pode incluí-lo em Configurações). Regras do Firestore atualizadas para aceitar o novo vínculo.
+
 ### v11.29 (09/12/2026) — "Ver como usuário comum"
 - Botão "Ver como usuário comum" no topo do Painel da coordenação: o sistema passa a se apresentar, só neste aparelho, como para um usuário comum (menus, telas, calendário só com as próprias reservas, regras de reserva), sem trocar de conta e sem mudar o perfil no banco. Uma faixa dourada no rodapé avisa que o modo está ativo e tem o botão "Voltar à coordenação". O modo vale só nesta aba do navegador e termina ao sair da conta. O que for feito nesse modo (ex.: criar uma reserva) é real.
 

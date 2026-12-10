@@ -5,7 +5,7 @@
 /* Versão do sistema: tem de ser igual a window.APP_BUILD no index.html.
    Se o navegador abriu uma página antiga guardada em cache (com scripts novos),
    recarrega uma vez buscando a página atualizada. */
-const APP_BUILD = '11.29';
+const APP_BUILD = '11.30';
 (function checkBuild() {
   try {
     if (window.APP_BUILD === APP_BUILD) {
@@ -26,9 +26,10 @@ const CATEGORY_LABELS = {
   prof_depto: 'Professor (Depto)',
   prof_externo: 'Professor externo',
   tecnico: 'Técnico-Adm.',
+  terceirizado: 'Funcionário terceirizado',   // v11.30
   externo: 'Externo à UFPB'
 };
-const CATEGORY_ORDER = ['graduacao','graduacao_vinculo','mestrado','doutorado','prof_depto','prof_externo','tecnico','externo'];
+const CATEGORY_ORDER = ['graduacao','graduacao_vinculo','mestrado','doutorado','prof_depto','prof_externo','tecnico','terceirizado','externo'];
 /* v11.21: uma cor por vínculo, para reconhecer de relance (texto com contraste ≥ 4,5:1 sobre o fundo) */
 const CATEGORY_COLORS = {
   graduacao:         { bg: '#E3EEFB', fg: '#1D4F91' },   // azul
@@ -38,6 +39,7 @@ const CATEGORY_COLORS = {
   prof_depto:        { bg: '#092B4D', fg: '#FFFFFF', ring: '#092B4D' },   // azul-marinho cheio
   prof_externo:      { bg: '#D5DEE8', fg: '#1F3A57' },   // cinza-azulado
   tecnico:           { bg: '#E2F3E7', fg: '#1B6B35' },   // verde
+  terceirizado:      { bg: '#EFE6DC', fg: '#6B4423' },   // marrom
   externo:           { bg: '#FDECD9', fg: '#8F4A0C' }    // laranja
 };
 function categoryColor(cat) { return CATEGORY_COLORS[cat] || { bg: '#EEF1F5', fg: '#4A5A70' }; }
@@ -59,7 +61,7 @@ const EXTERNAL_CATEGORIES = ['prof_externo','externo'];
 // Vínculos que a própria pessoa pode escolher (no cadastro ou ao completar um cadastro sem vínculo)
 // Vínculos que informam orientador(a): estudantes da UFPB e externos à UFPB (v11.14)
 const ADVISOR_CATEGORIES = ['graduacao','graduacao_vinculo','mestrado','doutorado','externo'];
-const SELF_CATEGORIES = ['graduacao','mestrado','doutorado','prof_depto','prof_externo','tecnico','externo'];
+const SELF_CATEGORIES = ['graduacao','mestrado','doutorado','prof_depto','prof_externo','tecnico','terceirizado','externo'];
 /* WhatsApp: DDD + número (10 ou 11 dígitos); aceita +55 e números de outros países (até 13 dígitos) */
 function phoneDigits(p) { return String(p || '').replace(/\D/g, ''); }
 function validPhone(p) { const d = phoneDigits(p); return d.length >= 10 && d.length <= 13; }

@@ -53,7 +53,7 @@ service cloud.firestore {
         && photoOk(d.get('avatar', null))
         && d.get('seenAnnouncements', []) is list && d.get('seenAnnouncements', []).size() <= 300
         && d.get('role', 'user') in ['user', 'technician', 'admin']
-        && d.get('category', '') in ['', 'graduacao', 'graduacao_vinculo', 'mestrado', 'doutorado', 'prof_depto', 'prof_externo', 'tecnico', 'externo'];
+        && d.get('category', '') in ['', 'graduacao', 'graduacao_vinculo', 'mestrado', 'doutorado', 'prof_depto', 'prof_externo', 'tecnico', 'terceirizado', 'externo'];
     }
     match /users/{uid} {
       allow read: if active() || (signedIn() && request.auth.uid == uid);
@@ -78,7 +78,7 @@ service cloud.firestore {
                             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['category'])
                                 || (resource.data.get('category', '') == ''
                                     && request.resource.data.category in ['graduacao', 'mestrado', 'doutorado', 'prof_depto',
-                                                                          'prof_externo', 'tecnico', 'externo']))));
+                                                                          'prof_externo', 'tecnico', 'terceirizado', 'externo']))));
       allow delete: if isAdmin();
     }
 
