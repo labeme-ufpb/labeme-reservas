@@ -583,6 +583,19 @@ async function rejectReturn(id) {
   notifyUser(r.userId, `⚠️ Pendência na devolução de ${resLabel(r)}: ${ans.reason}. Procure a equipe técnica.`);
   saveDB(); toast('Pendência registrada.', 'warn'); refreshCurrentView();
 }
+async function rejectReturnPhoto(id) {
+  const r = getReservation(id); if (!r || r.status !== 'awaiting_return' || !canApproveReservations()) return;
+  const ans = await askConfirm({ title: 'Recusar foto de devolução', body: 'A foto enviada é descartada, a reserva volta para "em uso" e o solicitante recebe uma mensagem para enviar uma nova foto.', okLabel: 'Recusar foto', danger: true, reason: true, reasonLabel: 'Por que a foto foi recusada?', reasonRequired: true });
+  if (!ans) return;
+  r.status = 'in_use'; r.returnPhoto = null; r.returnIssue = ans.reason;
+  logReservation(r, 'return_photo_rejected', { reason: ans.reason });
+  notifyUser(r.userId, `📷 Sua foto de devolução de ${resLabel(r)} foi recusada: ${ans.reason}. Abra a reserva em "Minhas reservas" e envie uma nova foto.`);
+  saveDB(); toast('Foto recusada — o solicitante foi avisado.', 'warn'); refreshCurrentView();
+}
+function lastReturnAction(r) {
+  const h = (r.history || []).filter(x => ['return_rejected', 'return_photo_rejected'].includes(x.action));
+  return h.length ? h[h.length - 1].action : null;
+}
 // compatibilidade com chamadas antigas
 function setReservationStatus(id, status) {
   if (status === 'approved') return approveReservation(id);
@@ -595,7 +608,7 @@ function confirmReturn(id) { return completeReservation(id); }
 const HISTORY_LABELS = {
   created: 'Solicitação criada', created_by_staff: 'Registrada pela equipe em nome do usuário', auto_approved: 'Aprovada automaticamente', approved: 'Aprovada', denied: 'Recusada',
   cancelled: 'Cancelada', check_in: 'Uso iniciado', completed: 'Uso concluído', return_sent: 'Foto de devolução enviada',
-  return_confirmed: 'Devolução conferida', return_rejected: 'Pendência na devolução', auto_completed: 'Concluída automaticamente',
+  return_confirmed: 'Devolução conferida', return_rejected: 'Pendência na devolução', return_photo_rejected: 'Foto de devolução recusada', return_photo_changed: 'Foto de devolução trocada', auto_completed: 'Concluída automaticamente',
   auto_expired: 'Expirada sem análise', maintenance_cancel: 'Cancelada — recurso em manutenção', fixed_cancel: 'Cancelada — horário fixo do espaço'
 };
 
@@ -639,7 +652,8 @@ function showResDetail(id) {
   if (staff && r.status === 'approved' && r.date <= todayISO()) actions.push(`<button class="btn" onclick="checkInReservation('${r.id}')">${icon('play', 16)} Iniciar uso</button>`);
   if (staff && ['approved','in_use'].includes(r.status) && !r.returnPhotoRequired && r.date <= todayISO()) actions.push(`<button class="btn success" onclick="completeReservation('${r.id}')">${icon('flag', 16)} Concluir</button>`);
   if (isOwner && r.returnPhotoRequired && ['approved','in_use'].includes(r.status) && r.date <= todayISO()) actions.push(`<button class="btn green" onclick="openReturnPhotoModal('${r.id}')">${icon('camera', 16)} Enviar foto de devolução</button>`);
-  if (staff && r.status === 'awaiting_return') actions.push(`<button class="btn danger" onclick="rejectReturn('${r.id}')">Pendência</button>`, `<button class="btn success" onclick="completeReservation('${r.id}')">${icon('check', 16)} Conferir devolução</button>`);
+  if (isOwner && r.status === 'awaiting_return') actions.push(`<button class="btn" onclick="openReturnPhotoModal('${r.id}')">${icon('camera', 16)} Trocar foto</button>`);
+  if (staff && r.status === 'awaiting_return') actions.push(`<button class="btn danger" onclick="rejectReturnPhoto('${r.id}')">${icon('x', 16)} Recusar foto</button>`, `<button class="btn danger" onclick="rejectReturn('${r.id}')">Pendência</button>`, `<button class="btn success" onclick="completeReservation('${r.id}')">${icon('check', 16)} Conferir devolução</button>`);
   if (staff && ['approved','in_use'].includes(r.status) && r.returnPhotoRequired && resEnd(r) < todayISO()) actions.push(`<button class="btn" onclick="completeReservation('${r.id}')">Receber sem foto</button>`);
 
   const reasonBox = r.denyReason ? `<div class="info-box danger"><strong>Motivo da recusa:</strong> ${escapeHtml(r.denyReason)}</div>`
@@ -673,7 +687,9 @@ function showResDetail(id) {
       </dl>
       <div class="field"><span class="label">Descrição do uso</span><div class="quote">${escapeHtml(r.purpose || '—')}</div></div>
       ${retImg ? `<div class="field"><span class="label">Foto de devolução</span><img src="${retImg}" alt="Foto de devolução" class="detail-photo">${r.returnNotes ? `<div class="small muted">${escapeHtml(r.returnNotes)}</div>` : ''}</div>` : ''}
-      ${r.returnIssue ? `<div class="info-box warn"><strong>Pendência registrada:</strong> ${escapeHtml(r.returnIssue)}</div>` : ''}
+      ${r.returnIssue ? (lastReturnAction(r) === 'return_photo_rejected' && r.status === 'in_use'
+        ? `<div class="info-box warn"><strong>Foto de devolução recusada:</strong> ${escapeHtml(r.returnIssue)}${isOwner ? '<br>Envie uma nova foto pelo botão "Enviar foto de devolução".' : ''}</div>`
+        : `<div class="info-box warn"><strong>Pendência registrada:</strong> ${escapeHtml(r.returnIssue)}</div>`) : ''}
       ${(staff || isOwner) && r.history?.length ? `
         <details class="history"><summary>Histórico (${r.history.length})</summary>
           <ol>${r.history.map(h => `<li><span class="mono small">${fmtDateTime(h.at)}</span> ${escapeHtml(HISTORY_LABELS[h.action] || h.action)}${h.by && h.by !== 'system' && h.by !== r.userId ? ` · ${escapeHtml(userName(h.by))}` : ''}${h.reason ? ` — <em>${escapeHtml(h.reason)}</em>` : ''}</li>`).join('')}</ol>
@@ -686,24 +702,27 @@ function showResDetail(id) {
 function openReturnPhotoModal(id) {
   const r = getReservation(id); if (!r) return;
   window._returnPhotoData = null;
+  const editing = r.status === 'awaiting_return';
+  const cur = editing ? safeImg(r.returnPhoto) : '';
   openModal(`
     <div class="modal-head">
-      <div><div class="modal-title">Foto de devolução</div><div class="modal-sub">${escapeHtml(resLabel(r))}</div></div>
+      <div><div class="modal-title">${editing ? 'Trocar foto de devolução' : 'Foto de devolução'}</div><div class="modal-sub">${escapeHtml(resLabel(r))}</div></div>
       <button class="modal-close" onclick="closeModal()" aria-label="Fechar">${icon('x')}</button>
     </div>
     <div class="modal-body">
       <div class="info-box">Fotografe o(s) item(ns) limpo(s) e no local de guarda. A equipe técnica confere antes de encerrar a reserva.</div>
-      <label class="file-upload" id="returnPhotoLabel">
+      ${editing ? '<div class="info-box warn">A equipe ainda não conferiu. Escolha a foto certa para substituir a que foi enviada.</div>' : ''}
+      <label class="file-upload ${cur ? 'has-file' : ''}" id="returnPhotoLabel">
         <input type="file" id="returnPhotoInput" accept="image/*" onchange="onReturnPhotoChange(event)">
-        <div id="returnPhotoText">${icon('camera')} Tirar ou escolher foto</div>
+        <div id="returnPhotoText">${cur ? 'Foto enviada — toque para trocar' : `${icon('camera')} Tirar ou escolher foto`}</div>
       </label>
-      <img id="returnPhotoPreview" class="file-preview" hidden alt="Prévia">
+      <img id="returnPhotoPreview" class="file-preview" ${cur ? `src="${cur}"` : 'hidden'} alt="Prévia">
       <div class="field" style="margin-top:14px;"><label for="returnNotes">Observações</label>
-        <textarea id="returnNotes" rows="2" placeholder="Ex.: tudo em perfeitas condições; peneira 75 µm com tela levemente deformada…"></textarea></div>
+        <textarea id="returnNotes" rows="2" placeholder="Ex.: tudo em perfeitas condições; peneira 75 µm com tela levemente deformada…">${editing ? escapeHtml(r.returnNotes || '') : ''}</textarea></div>
     </div>
     <div class="modal-foot">
       <button class="btn" onclick="closeModal()">Cancelar</button>
-      <button class="btn green" onclick="submitReturnPhoto('${r.id}')">Enviar devolução</button>
+      <button class="btn green" onclick="submitReturnPhoto('${r.id}')">${editing ? 'Salvar nova foto' : 'Enviar devolução'}</button>
     </div>`);
 }
 function onReturnPhotoChange(e) {
@@ -717,14 +736,16 @@ function onReturnPhotoChange(e) {
 }
 function submitReturnPhoto(id) {
   const r = getReservation(id); if (!r) return;
-  if (!window._returnPhotoData) return toast('Envie a foto da devolução.', 'error');
-  r.returnPhoto = window._returnPhotoData;
+  const editing = r.status === 'awaiting_return';
+  if (!editing && !['approved', 'in_use'].includes(r.status)) return toast('Esta reserva não aceita mais foto de devolução.', 'error');
+  if (!window._returnPhotoData && !(editing && r.returnPhoto)) return toast('Envie a foto da devolução.', 'error');
+  if (window._returnPhotoData) r.returnPhoto = window._returnPhotoData;
   r.returnNotes = document.getElementById('returnNotes').value.trim();
   r.returnedAt = Date.now(); r.status = 'awaiting_return'; r.returnIssue = null;
-  logReservation(r, 'return_sent');
+  logReservation(r, editing ? 'return_photo_changed' : 'return_sent');
   if (!saveDB()) return;
   window._returnPhotoData = null;
-  closeModal(); toast('Devolução enviada — aguardando conferência.', 'success'); refreshCurrentView();
+  closeModal(); toast(editing ? 'Foto trocada — aguardando conferência.' : 'Devolução enviada — aguardando conferência.', 'success'); refreshCurrentView();
 }
 
 /* ---------------- Minhas reservas ---------------- */
@@ -778,6 +799,7 @@ function reservationRow(r, { showUser = true, quick = false } = {}) {
     if (r.status === 'pending') q.push(`<button class="icon-btn success" title="Aprovar" aria-label="Aprovar" onclick="event.stopPropagation();approveReservation('${r.id}')">${icon('check', 16)}</button>`, `<button class="icon-btn danger" title="Recusar" aria-label="Recusar" onclick="event.stopPropagation();denyReservation('${r.id}')">${icon('x', 16)}</button>`);
     if (r.status === 'approved' && r.date <= todayISO()) q.push(`<button class="icon-btn" title="Iniciar uso" aria-label="Iniciar uso" onclick="event.stopPropagation();checkInReservation('${r.id}')">${icon('play', 16)}</button>`);
     if (['approved','in_use'].includes(r.status) && !r.returnPhotoRequired && r.date <= todayISO()) q.push(`<button class="icon-btn success" title="Concluir" aria-label="Concluir" onclick="event.stopPropagation();completeReservation('${r.id}')">${icon('flag', 16)}</button>`);
+    if (r.status === 'awaiting_return') q.push(`<button class="icon-btn danger" title="Recusar foto" aria-label="Recusar foto" onclick="event.stopPropagation();rejectReturnPhoto('${r.id}')">${icon('x', 16)}</button>`);
     if (r.status === 'awaiting_return') q.push(`<button class="icon-btn success" title="Conferir devolução" aria-label="Conferir devolução" onclick="event.stopPropagation();completeReservation('${r.id}')">${icon('check', 16)}</button>`);
   }
   return `<div class="res-row ${overdue ? 'overdue' : ''}" role="button" tabindex="0" onclick="showResDetail('${r.id}')" onkeydown="if(event.key==='Enter')showResDetail('${r.id}')">

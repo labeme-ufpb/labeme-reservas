@@ -165,7 +165,7 @@ service cloud.firestore {
       allow create: if validId(id) && reservationOk(request.resource.data)
                     && exists(/databases/$(database)/documents/resources/$(request.resource.data.resourceId))
                     && (isStaff() || (active() && ownRequestOk(request.resource.data)));
-      // Equipe: qualquer mudança válida. Dono: só cancelar (pendente/aprovada) ou enviar a devolução com foto.
+      // Equipe: qualquer mudança válida. Dono: só cancelar (pendente/aprovada) ou enviar/trocar a foto de devolução (até a equipe conferir).
       allow update: if reservationOk(request.resource.data)
                     && (isStaff()
                         || (active() && resource.data.userId == request.auth.uid
@@ -173,7 +173,7 @@ service cloud.firestore {
                                .hasOnly(['status', 'cancelReason', 'cancelledAt', 'cancelledBy', 'history',
                                          'returnPhoto', 'returnNotes', 'returnedAt', 'returnIssue'])
                             && ((resource.data.status in ['pending', 'approved'] && request.resource.data.status == 'cancelled')
-                                || (resource.data.status in ['approved', 'in_use'] && request.resource.data.status == 'awaiting_return'
+                                || (resource.data.status in ['approved', 'in_use', 'awaiting_return'] && request.resource.data.status == 'awaiting_return'
                                     && request.resource.data.get('returnPhoto', null) != null))));
       allow delete: if isAdmin();
     }

@@ -31,6 +31,11 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.33 (19/12/2026) — recusar ou trocar a foto de devolução
+- Equipe (técnicos e coordenação): novo botão "Recusar foto" na ficha da reserva e na lista de Devoluções. Pede o motivo, descarta a foto, a reserva volta para "em uso" e o solicitante recebe uma mensagem para enviar uma nova foto. "Pendência" continua existindo para problemas no item.
+- Solicitante: enquanto a devolução aguarda conferência, aparece "Trocar foto" (mostra a foto e as observações enviadas; dá para trocar só a foto, só as observações ou as duas). Depois de uma recusa, a ficha mostra o motivo e o botão "Enviar foto de devolução".
+- Histórico da reserva registra "Foto de devolução recusada" e "Foto de devolução trocada". Regras do Firestore: o dono pode trocar a foto enquanto a reserva está "aguardando conferência".
+
 ### v11.32 (10/12/2026) — topo do calendário mais compacto
 - Resumo pessoal virou etiquetas ("3 futuras", "0 pendentes", devolução atrasada em vermelho) e a próxima reserva em duas linhas: data e turno em cima, nome do equipamento inteiro embaixo.
 - Barra do calendário: ‹ período › Hoje numa linha, Mês/Semana/Agenda na outra; filtro de equipamento e "Só minhas" lado a lado dentro do mesmo cartão.
