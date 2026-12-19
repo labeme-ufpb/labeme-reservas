@@ -247,7 +247,10 @@ function doLogout() {
   if (_previewAsUser) { _previewAsUser = false; try { sessionStorage.removeItem('labemePreviewUser'); } catch (_) {} renderPreviewBanner(); }
   forgetPhotoReminder();   // na próxima entrada (mesmo nesta aba) o lembrete da foto volta
   window._afterLogin = null;
-  fb.auth.signOut().then(() => toast('Sessão encerrada.'));
+  document.getElementById('pushOffer')?.remove();
+  // v11.34: este aparelho deixa de receber as notificações desta conta
+  const forget = typeof pushForgetDevice === 'function' ? pushForgetDevice() : Promise.resolve();
+  forget.finally(() => fb.auth.signOut().then(() => toast('Sessão encerrada.')));
 }
 
 function refreshAuthUI() {

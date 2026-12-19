@@ -85,6 +85,8 @@ function renderProfile() {
           </div>
         </div>
 
+        ${pushPanelHtml()}
+
         <div class="panel">
           <div class="panel-head">
             <div>
@@ -111,6 +113,7 @@ function renderProfile() {
       </div>
     </div>
   `;
+  renderPushPanel();
 }
 
 function onProfileAvatarChange(e) {

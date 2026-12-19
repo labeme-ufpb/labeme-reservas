@@ -31,6 +31,13 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.34 (19/12/2026) — notificações no celular e no computador
+- Perfil → **Notificações**: cada pessoa ativa neste aparelho (Ativar / Testar / Desativar). Depois de entrar, quem ainda não decidiu vê um convite discreto ("Agora não" esconde por 14 dias). Sair da conta desliga os avisos daquela conta no aparelho.
+- O que chega: mensagens do sistema e conversas ainda não lidas (aprovada, recusada, cancelada, foto recusada…); lembrete na véspera (entre 17h e 21h); devolução atrasada (uma vez por dia, de manhã); para a equipe, nova solicitação aguardando análise e foto de devolução para conferir. Tocar na notificação abre a tela certa (e a reserva, quando houver).
+- Como funciona, sem custo: Web Push padrão. O site (`public/js/push.js` + `public/sw.js`) assina com a chave pública de `config/push` e grava `pushSubs/{hash}`; o GitHub Actions (`.github/workflows/notificacoes.yml` → `scripts/notificacoes.js`) roda a cada ~5 min, envia e registra em `pushLog` para não repetir. Chaves VAPID criadas na 1ª execução em `private/vapid` (só o Admin SDK lê).
+- iPhone/iPad: só com o site adicionado à Tela de Início (iOS 16.4+); o Perfil explica o passo a passo.
+- Atenção: o GitHub desliga tarefas agendadas de repositórios sem nenhuma alteração por 60 dias; se isso acontecer, reative em Actions → Notificações.
+
 ### v11.33 (19/12/2026) — recusar ou trocar a foto de devolução
 - Equipe (técnicos e coordenação): novo botão "Recusar foto" na ficha da reserva e na lista de Devoluções. Pede o motivo, descarta a foto, a reserva volta para "em uso" e o solicitante recebe uma mensagem para enviar uma nova foto. "Pendência" continua existindo para problemas no item.
 - Solicitante: enquanto a devolução aguarda conferência, aparece "Trocar foto" (mostra a foto e as observações enviadas; dá para trocar só a foto, só as observações ou as duas). Depois de uma recusa, a ficha mostra o motivo e o botão "Enviar foto de devolução".

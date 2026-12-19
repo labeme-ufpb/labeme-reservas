@@ -163,6 +163,7 @@ async function onAuthChanged(fbUser) {
       checkAnnouncements();   // avisos da coordenação têm prioridade
       maybeShowPhotoReminder();
     }, 500);
+    if (currentView !== 'painel' && typeof syncPushAfterLogin === 'function') syncPushAfterLogin();   // v11.34: notificações
   } catch (e) {
     console.error(e);
     toast('Não foi possível carregar os dados: ' + (e.message || e), 'error');
