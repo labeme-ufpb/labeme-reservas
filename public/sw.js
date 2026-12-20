@@ -1,12 +1,15 @@
-/* sw.js — Service worker do LABEME (v11.34): só recebe e mostra notificações.
+/* sw.js — Service worker do LABEME (v11.34/v11.35): só recebe e mostra notificações.
    Não guarda páginas em cache (o site continua sempre buscando a versão mais nova).
-   Os avisos são enviados pelo GitHub Actions (scripts/notificacoes.js) via Web Push. */
+   Os avisos chegam pelo Firebase Cloud Messaging, enviados pelo Google Apps Script (apps-script/notificacoes.gs)
+   como mensagens "data": { title, body, view, resId, tag }. */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  if (d && d.data && typeof d.data === 'object') d = d.data;               // formato do FCM
+  else if (d && d.notification) d = Object.assign({}, d.notification, d.data || {});
   const title = d.title || 'LABEME';
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',

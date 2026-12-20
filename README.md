@@ -31,6 +31,12 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.35 (19/12/2026) — notificações pelo Firebase Cloud Messaging + Google Apps Script
+- Motivo: o GitHub rodava a tarefa agendada só a cada 2–3 horas (não a cada 5 min), então os avisos chegavam muito atrasados.
+- Agora o site gera um token do **Firebase Cloud Messaging** (grátis) com a chave "Certificados push da Web" do console (`FCM_VAPID_KEY` em `public/js/push.js`) e grava em `pushSubs/{hash}` = { userId, token, device, updatedAt }.
+- Quem envia é um **Google Apps Script** na conta labeme.ufpb@gmail.com (`apps-script/notificacoes.gs` + `apps-script/appsscript.json`), com gatilho a cada minuto. Ele lê só o que é novo (marcador em Propriedades do script), usa `x-goog-user-project: labeme-reservas` nas chamadas e remove tokens que não existem mais. Funções: `instalar`, `testar`, `parar`.
+- Removidos `.github/workflows/notificacoes.yml` e `scripts/notificacoes.js` (Web Push próprio da v11.34). Quem tinha ativado na v11.34 precisa ativar de novo (o site renova sozinho ao entrar, se a permissão já foi dada).
+
 ### v11.34 (19/12/2026) — notificações no celular e no computador
 - Perfil → **Notificações**: cada pessoa ativa neste aparelho (Ativar / Testar / Desativar). Depois de entrar, quem ainda não decidiu vê um convite discreto ("Agora não" esconde por 14 dias). Sair da conta desliga os avisos daquela conta no aparelho.
 - O que chega: mensagens do sistema e conversas ainda não lidas (aprovada, recusada, cancelada, foto recusada…); lembrete na véspera (entre 17h e 21h); devolução atrasada (uma vez por dia, de manhã); para a equipe, nova solicitação aguardando análise e foto de devolução para conferir. Tocar na notificação abre a tela certa (e a reserva, quando houver).

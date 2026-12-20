@@ -292,16 +292,14 @@ service cloud.firestore {
                             && request.resource.data.requestedAt is int;
     }
 
-    /* ---------- Notificações (v11.34) ----------
-       pushSubs/{hash do endereço}: assinatura Web Push de um aparelho; só o dono lê.
-       Gravar com o próprio uid também "assume" um aparelho já usado por outra conta (quem tem o endereço é o próprio aparelho).
-       config/push: chave pública publicada pelo GitHub Actions (scripts/notificacoes.js). private/* e pushLog/*: só o Admin SDK. */
+    /* ---------- Notificações (v11.34; FCM desde v11.35) ----------
+       pushSubs/{hash do token}: token do Firebase Cloud Messaging de um aparelho; só o dono lê.
+       Gravar com o próprio uid também "assume" um aparelho já usado por outra conta (só o próprio aparelho conhece o token).
+       Quem envia é o Google Apps Script da conta dona do projeto (fora das regras). */
     function pushSubOk(d) {
-      return d.keys().hasOnly(['userId', 'endpoint', 'p256dh', 'auth', 'device', 'updatedAt'])
+      return d.keys().hasOnly(['userId', 'token', 'device', 'updatedAt'])
         && d.userId == request.auth.uid
-        && d.endpoint is string && d.endpoint.matches('^https://[^ "<>]{10,900}$')
-        && str(d.p256dh, 200) && d.p256dh.matches('^[A-Za-z0-9_-]+$')
-        && str(d.auth, 100) && d.auth.matches('^[A-Za-z0-9_-]+$')
+        && d.token is string && d.token.matches('^[A-Za-z0-9_:-]{20,400}$')
         && str(d.get('device', ''), 60)
         && d.updatedAt is int;
     }
@@ -309,9 +307,6 @@ service cloud.firestore {
       allow read: if active() && resource.data.userId == request.auth.uid;
       allow create, update: if active() && validId(id) && pushSubOk(request.resource.data);
       allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
-    match /config/push {
-      allow read: if signedIn();
     }
 
     /* ---------- Qualquer outra coleção: bloqueada ---------- */

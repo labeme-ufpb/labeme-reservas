@@ -1,14 +1,25 @@
 /* ============================================================
-   push.js — Notificações no celular/computador (v11.34)
-   Web Push padrão (sem Firebase Cloud Messaging): o navegador assina com a chave pública
-   publicada pelo GitHub Actions em config/push; a assinatura fica em pushSubs/{hash do endereço}.
-   Quem envia é o GitHub Actions (scripts/notificacoes.js), a cada ~5 minutos.
+   push.js — Notificações no celular/computador (v11.34; FCM desde v11.35)
+   O navegador gera um token do Firebase Cloud Messaging (grátis) com a chave pública FCM_VAPID_KEY
+   (Console do Firebase → Configurações do projeto → Cloud Messaging → Certificados push da Web)
+   e grava em pushSubs/{hash do token}. Quem envia é um Google Apps Script na conta labeme.ufpb@gmail.com
+   (apps-script/notificacoes.gs), que roda a cada minuto. O service worker sw.js mostra a notificação.
    iPhone/iPad: só funciona com o site adicionado à Tela de Início (iOS 16.4+).
    ============================================================ */
+const FCM_VAPID_KEY = 'BBv_l7HA4pEnZYuznZdDlLgN6ZKJAxhrCeLoWUGLwFRpPNq8MxT9ofPFeL4md2ftuwEmI1HlYxs7LL7ewmp23sI';
 const PUSH_DISMISS_KEY = 'labemePushAskLater';
-let _pushKey = null, _pushReg = null;
+const PUSH_TOKEN_KEY = 'labemePushToken';
+let _pushReg = null, _pushSupported = null;
 
-function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext; }
+function pushSupported() {
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext)) return false;
+  return typeof firebase !== 'undefined' && typeof firebase.messaging === 'function';
+}
+async function pushSupportedFull() {
+  if (_pushSupported !== null) return _pushSupported;
+  try { _pushSupported = pushSupported() && (!firebase.messaging.isSupported || await firebase.messaging.isSupported()); } catch (_) { _pushSupported = false; }
+  return _pushSupported;
+}
 function isAppleMobile() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 function isStandaloneApp() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
 function pushNeedsHomeScreen() { return isAppleMobile() && !isStandaloneApp(); }
@@ -18,37 +29,28 @@ function pushDeviceLabel() {
   const br = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Navegador';
   return `${os} · ${br}`;
 }
-function b64urlToBytes(s) {
-  const pad = '='.repeat((4 - s.length % 4) % 4);
-  const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
-  return Uint8Array.from(raw, c => c.charCodeAt(0));
-}
 function bytesToB64url(buf) {
   return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-async function pushSubId(endpoint) {
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
+async function pushDocId(token) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
 }
 async function pushRegistration() {
   if (!_pushReg) _pushReg = await navigator.serviceWorker.register('sw.js', { scope: './' });
   const reg = _pushReg;
-  if (!reg.active) {   // espera o service worker ficar ativo (assinar exige um ativo)
+  if (!reg.active) {   // espera o service worker ficar ativo
     const w = reg.installing || reg.waiting;
     if (w) await new Promise(res => { const t = setTimeout(res, 8000); w.addEventListener('statechange', () => { if (w.state === 'activated') { clearTimeout(t); res(); } }); });
   }
   return reg;
 }
-async function pushPublicKey() {
-  if (_pushKey) return _pushKey;
-  const snap = await fb.fs.doc('config/push').get();
-  _pushKey = snap.exists ? (snap.data().publicKey || null) : null;
-  return _pushKey;
-}
-async function currentPushSub() {
-  if (!pushSupported()) return null;
+function storedPushToken() { try { return localStorage.getItem(PUSH_TOKEN_KEY) || ''; } catch (_) { return ''; } }
+function setStoredPushToken(t) { try { t ? localStorage.setItem(PUSH_TOKEN_KEY, t) : localStorage.removeItem(PUSH_TOKEN_KEY); } catch (_) {} }
+async function pushIsOn() {
+  if (!(await pushSupportedFull()) || Notification.permission !== 'granted' || !storedPushToken()) return false;
   const reg = await navigator.serviceWorker.getRegistration('./');
-  return reg ? reg.pushManager.getSubscription() : null;
+  return !!(reg && await reg.pushManager.getSubscription());
 }
 
 /* Ativa neste aparelho. quiet = sem mensagens (renovação automática ao entrar). */
@@ -57,7 +59,8 @@ async function enablePush({ quiet = false } = {}) {
   if (!u) return false;
   const say = (m, t) => { if (!quiet) toast(m, t); };
   if (pushNeedsHomeScreen()) { if (!quiet) showIosPushHelp(); return false; }
-  if (!pushSupported()) { say('Este navegador não recebe notificações. Use o Chrome, Edge ou Firefox.', 'error'); return false; }
+  if (!(await pushSupportedFull())) { say('Este navegador não recebe notificações. Use o Chrome, Edge ou Firefox.', 'error'); return false; }
+  if (!FCM_VAPID_KEY || FCM_VAPID_KEY.startsWith('__')) { say('As notificações ainda estão sendo configuradas pelo laboratório.', 'warn'); return false; }
   try {
     let perm = Notification.permission;
     if (perm === 'default' && !quiet) perm = await Notification.requestPermission();
@@ -65,17 +68,16 @@ async function enablePush({ quiet = false } = {}) {
       say(perm === 'denied' ? 'As notificações estão bloqueadas neste navegador. Libere nas configurações do site (ícone ao lado do endereço).' : 'Notificações não ativadas.', 'warn');
       return false;
     }
-    const key = await pushPublicKey();
-    if (!key) { say('As notificações ainda estão sendo preparadas pelo sistema. Tente de novo em alguns minutos.', 'warn'); return false; }
     const reg = await pushRegistration();
-    let sub = await reg.pushManager.getSubscription();
-    if (sub && sub.options && sub.options.applicationServerKey && bytesToB64url(sub.options.applicationServerKey) !== key) { await sub.unsubscribe(); sub = null; }
-    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) });
-    const j = sub.toJSON();
-    await fb.fs.doc('pushSubs/' + await pushSubId(j.endpoint)).set({
-      userId: u.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth,
-      device: pushDeviceLabel(), updatedAt: Date.now()
-    });
+    // assinatura antiga (v11.34, outra chave) atrapalha o FCM: remove
+    const old = await reg.pushManager.getSubscription();
+    if (old && old.options && old.options.applicationServerKey && bytesToB64url(old.options.applicationServerKey) !== FCM_VAPID_KEY) await old.unsubscribe();
+    const token = await firebase.messaging().getToken({ vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
+    if (!token) throw new Error('o navegador não gerou o código de notificação');
+    const prev = storedPushToken();
+    if (prev && prev !== token) { try { await fb.fs.doc('pushSubs/' + await pushDocId(prev)).delete(); } catch (_) {} }
+    await fb.fs.doc('pushSubs/' + await pushDocId(token)).set({ userId: u.id, token, device: pushDeviceLabel(), updatedAt: Date.now() });
+    setStoredPushToken(token);
     say('Notificações ativadas neste aparelho.', 'success');
     return true;
   } catch (e) {
@@ -86,20 +88,22 @@ async function enablePush({ quiet = false } = {}) {
 }
 async function disablePush() {
   try {
-    const sub = await currentPushSub();
-    if (sub) {
-      try { await fb.fs.doc('pushSubs/' + await pushSubId(sub.endpoint)).delete(); } catch (_) {}
-      await sub.unsubscribe();
-    }
+    const t = storedPushToken();
+    if (t) { try { await fb.fs.doc('pushSubs/' + await pushDocId(t)).delete(); } catch (_) {} }
+    try { await firebase.messaging().deleteToken(); } catch (_) {}
+    const reg = await navigator.serviceWorker.getRegistration('./');
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (sub) await sub.unsubscribe();
+    setStoredPushToken('');
     toast('Notificações desativadas neste aparelho.', 'warn');
   } catch (e) { toast('Não foi possível desativar: ' + (e.message || e), 'error'); }
   renderPushPanel();
 }
-/* Ao sair: este aparelho deixa de receber avisos da conta (o próximo a entrar assina de novo). */
+/* Ao sair: este aparelho deixa de receber avisos da conta (o próximo a entrar ativa de novo). */
 async function pushForgetDevice() {
   try {
-    const sub = await currentPushSub();
-    if (sub) await Promise.race([fb.fs.doc('pushSubs/' + await pushSubId(sub.endpoint)).delete(), new Promise(r => setTimeout(r, 2500))]);
+    const t = storedPushToken();
+    if (t) await Promise.race([fb.fs.doc('pushSubs/' + await pushDocId(t)).delete(), new Promise(r => setTimeout(r, 2500))]);
   } catch (_) {}
 }
 async function testPush() {
@@ -134,13 +138,13 @@ async function renderPushPanel() {
   if (pushNeedsHomeScreen()) {
     html = `<p class="small">No iPhone/iPad, os avisos só chegam com o LABEME adicionado à Tela de Início.</p>
       <button class="btn" onclick="showIosPushHelp()">${icon('info', 16)} Como fazer</button>`;
-  } else if (!pushSupported()) {
+  } else if (!(await pushSupportedFull())) {
     html = `<p class="small muted">Este navegador não recebe notificações. No celular, use o Chrome; no computador, Chrome, Edge ou Firefox.</p>`;
   } else if (Notification.permission === 'denied') {
     html = `<p class="small">As notificações estão <strong>bloqueadas</strong> neste navegador. Toque no ícone ao lado do endereço do site → Permissões → Notificações → Permitir, e volte aqui.</p>`;
   } else {
     let on = false;
-    try { const sub = await currentPushSub(); on = !!sub && Notification.permission === 'granted'; } catch (_) {}
+    try { on = await pushIsOn(); } catch (_) {}
     html = on
       ? `<p class="small"><span class="push-on">${icon('check', 14)} Ativadas neste aparelho</span></p>
          <div class="btn-row"><button class="btn" onclick="testPush()">${icon('bell', 16)} Testar</button><button class="btn" onclick="disablePush()">Desativar</button></div>`
@@ -195,7 +199,7 @@ function showPushOffer() {
 /* Chamado após o login: renova a assinatura em silêncio ou oferece ativar. */
 async function syncPushAfterLogin() {
   openReservationFromPush();
-  if (!pushSupported() || pushNeedsHomeScreen()) return;
+  if (pushNeedsHomeScreen() || !(await pushSupportedFull())) return;
   if (Notification.permission === 'granted') { enablePush({ quiet: true }); return; }
   if (Notification.permission === 'default' && !pushAskedRecently()) {
     setTimeout(() => { if (currentUser() && !modalIsOpen()) showPushOffer(); }, 4000);
