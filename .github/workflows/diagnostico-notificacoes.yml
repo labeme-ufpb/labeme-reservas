@@ -1,0 +1,34 @@
+# Diagnóstico das notificações — só manual (Actions → Diagnóstico das notificações → Run workflow).
+name: Diagnóstico das notificações
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'contar | teste'
+        required: false
+        default: contar
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/37104463266/locations/global/workloadIdentityPools/github/providers/github-oidc
+          service_account: github-deploy@labeme-reservas.iam.gserviceaccount.com
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependências
+        run: mkdir -p /tmp/np && cd /tmp/np && npm init -y >/dev/null && npm install --no-audit --no-fund firebase-admin@14.5.0 >/dev/null
+      - name: Diagnóstico
+        env:
+          MODE: ${{ inputs.modo || 'contar' }}
+          NODE_PATH: /tmp/np/node_modules
+        run: node scripts/diagnostico-notificacoes.js
