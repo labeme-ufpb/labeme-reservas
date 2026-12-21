@@ -245,7 +245,7 @@ async function applySignupMerge(u, m) {
 function doLogout() {
   closeMobileNav();
   if (_previewAsUser) { _previewAsUser = false; try { sessionStorage.removeItem('labemePreviewUser'); } catch (_) {} renderPreviewBanner(); }
-  forgetPhotoReminder();   // na próxima entrada (mesmo nesta aba) o lembrete da foto volta
+  if (typeof closePhotoGate === 'function') closePhotoGate();
   window._afterLogin = null;
   document.getElementById('pushOffer')?.remove();
   // v11.34: este aparelho deixa de receber as notificações desta conta
@@ -306,31 +306,35 @@ function updateNavBadges() {
 }
 
 /* ---------- Lembrete de foto ----------
-   v11.17: quem está sem foto de perfil é lembrado a cada entrada no sistema (uma vez por sessão:
-   abrir o site/app de novo ou entrar após "Sair" conta como nova entrada). */
-const _PHOTO_REMINDER_KEY = 'labemePhotoReminder';
-let _photoRemindedUid = null;   // reserva, se o navegador bloquear o sessionStorage
+   v11.17: quem está sem foto de perfil é lembrado ao entrar.
+   v11.36: no máximo uma vez a cada 12 horas (vale também com a aba aberta há dias); cada "Mais tarde" conta
+   (users.photoSnoozes, no banco — vale em qualquer aparelho). Depois de 3 adiamentos, na entrada seguinte o sistema
+   fica bloqueado até a pessoa adicionar a foto (a coordenação não é bloqueada). */
+const PHOTO_REMIND_EVERY = 12 * 3600 * 1000;
+const PHOTO_SNOOZE_LIMIT = 3;
+function photoUser() { return typeof realCurrentUser === 'function' ? realCurrentUser() : currentUser(); }
+function photoSnoozesLeft(u) { return Math.max(0, PHOTO_SNOOZE_LIMIT - (Number(u && u.photoSnoozes) || 0)); }
+function photoMustBlock(u) { return !!u && !u.avatar && u.role !== 'admin' && photoSnoozesLeft(u) === 0; }
 function photoReminderDue(u) {
   if (!u || u.avatar) return false;
-  try { return sessionStorage.getItem(_PHOTO_REMINDER_KEY) !== u.id; } catch { return _photoRemindedUid !== u.id; }
-}
-function markPhotoReminded(u) {
-  _photoRemindedUid = u.id;
-  try { sessionStorage.setItem(_PHOTO_REMINDER_KEY, u.id); } catch {}
-}
-function forgetPhotoReminder() {
-  _photoRemindedUid = null;
-  try { sessionStorage.removeItem(_PHOTO_REMINDER_KEY); } catch {}
+  if (photoMustBlock(u)) return true;
+  return Date.now() - (Number(u.photoRemindedAt) || 0) >= PHOTO_REMIND_EVERY;
 }
 function maybeShowPhotoReminder() {
-  const u = currentUser();
-  if (currentView === 'painel' || modalIsOpen() || !photoReminderDue(u)) return;
+  const u = photoUser();
+  if (!u || currentView === 'painel' || !photoReminderDue(u)) return;
+  if (photoMustBlock(u)) { showPhotoGate(); return; }   // fica por cima de qualquer janela (z-index 140)
+  if (modalIsOpen()) return;
   showProfilePhotoReminder();
 }
 function showProfilePhotoReminder() {
-  const u = currentUser();
+  const u = photoUser();
   if (!u || u.avatar) return;
-  markPhotoReminded(u);
+  u.photoRemindedAt = Date.now(); saveDB();
+  const left = photoSnoozesLeft(u), admin = u.role === 'admin';
+  const warn = admin ? '' : left > 1
+    ? `<div class="info-box warn">Você ainda pode adiar <strong>${left} vezes</strong>. Depois disso, o sistema só libera o acesso com a foto no perfil.</div>`
+    : `<div class="info-box warn"><strong>Último adiamento.</strong> Depois deste, o sistema só libera o acesso quando você adicionar a foto.</div>`;
   openModal(`
     <div class="modal-head">
       <div><div class="modal-title">Adicione uma foto de perfil</div>
@@ -338,7 +342,8 @@ function showProfilePhotoReminder() {
       <button class="modal-close" onclick="dismissProfileReminder()" aria-label="Fechar">${icon('x')}</button>
     </div>
     <div class="modal-body">
-      <div class="info-box">A foto facilita o reconhecimento na retirada de equipamentos e materiais. Enquanto o seu perfil estiver sem foto, este lembrete aparece a cada entrada no sistema.</div>
+      <div class="info-box">A foto é essencial para a identificação dentro do laboratório, na retirada e na devolução de equipamentos e materiais. Use uma foto do rosto, de frente.</div>
+      ${warn}
       <label class="file-upload" id="reminderPhotoLabel">
         <input type="file" id="reminderPhotoInput" accept="image/*" onchange="onReminderPhotoChange(event)">
         <div id="reminderPhotoText">${icon('camera')} Escolher foto</div>
@@ -349,6 +354,64 @@ function showProfilePhotoReminder() {
       <button class="btn" onclick="dismissProfileReminder()">Mais tarde</button>
       <button class="btn dark" id="reminderSaveBtn" onclick="saveReminderPhoto()" disabled>Salvar foto</button>
     </div>`);
+}
+
+/* Bloqueio (tela inteira, sem fechar): só sai com a foto salva — ou saindo da conta */
+function photoGateOpen() { return !!document.getElementById('photoGate'); }
+function showPhotoGate() {
+  const u = photoUser(); if (!u || u.avatar || photoGateOpen()) return;
+  if (typeof profileGateOpen === 'function' && profileGateOpen()) return;   // cadastro incompleto vem antes
+  window._reminderPhoto = null;
+  const gate = document.createElement('div');
+  gate.id = 'photoGate'; gate.className = 'profile-gate';
+  gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); gate.setAttribute('aria-labelledby', 'phgTitle');
+  gate.innerHTML = `
+    <div class="profile-gate-box">
+      <img src="assets/labeme-logo.png" alt="LABEME" class="profile-gate-logo">
+      <div class="modal-title" id="phgTitle">Foto de perfil obrigatória</div>
+      <div class="modal-sub">A foto é essencial para a sua identificação dentro do laboratório, na retirada e na devolução de equipamentos e materiais.</div>
+      <div class="info-box warn">O lembrete foi adiado ${PHOTO_SNOOZE_LIMIT} vezes. Para continuar usando o sistema, adicione uma foto do seu rosto, de frente.</div>
+      <label class="file-upload" id="phgLabel">
+        <input type="file" id="phgInput" accept="image/*" onchange="onPhotoGateChange(event)">
+        <div id="phgText">${icon('camera')} Tirar ou escolher foto</div>
+      </label>
+      <img id="phgPreview" class="file-preview" hidden alt="Prévia">
+      <div class="profile-gate-foot">
+        <button type="button" class="btn" onclick="doLogout()">Sair</button>
+        <button type="button" class="btn dark" id="phgSave" onclick="savePhotoGate()" disabled>${icon('check', 16)} Salvar foto e continuar</button>
+      </div>
+    </div>`;
+  document.body.appendChild(gate);
+  document.body.classList.add('modal-open');
+}
+function closePhotoGate() {
+  document.getElementById('photoGate')?.remove();
+  if (!document.getElementById('modalOverlay')?.classList.contains('show') && !(typeof profileGateOpen === 'function' && profileGateOpen())) document.body.classList.remove('modal-open');
+}
+function onPhotoGateChange(e) {
+  cropAvatarFile(e.target).then(dataUrl => {
+    if (!dataUrl) return;
+    window._reminderPhoto = dataUrl;
+    const p = document.getElementById('phgPreview'); p.src = dataUrl; p.hidden = false;
+    document.getElementById('phgText').textContent = 'Foto selecionada — toque para trocar';
+    document.getElementById('phgLabel').classList.add('has-file');
+    document.getElementById('phgSave').disabled = false;
+  }).catch(err => toast(err.message, 'error'));
+}
+async function savePhotoGate() {
+  const u = photoUser(); if (!u || !window._reminderPhoto) return;
+  const btn = document.getElementById('phgSave'); if (btn) btn.disabled = true;
+  const prev = u.avatar;
+  u.avatar = window._reminderPhoto; u.profileReminderShown = true;
+  try { await writeDocNow('users', u); }
+  catch (e) {
+    console.error(e); u.avatar = prev; if (btn) btn.disabled = false;
+    return toast('Não foi possível salvar a foto. Verifique a internet e tente de novo.', 'error');
+  }
+  window._reminderPhoto = null;
+  closePhotoGate(); refreshAuthUI();
+  toast('Foto de perfil salva. Obrigado!', 'success');
+  if (typeof refreshCurrentView === 'function') refreshCurrentView();
 }
 function onReminderPhotoChange(e) {
   cropAvatarFile(e.target).then(dataUrl => {
@@ -361,12 +424,17 @@ function onReminderPhotoChange(e) {
   }).catch(err => toast(err.message, 'error'));
 }
 function saveReminderPhoto() {
-  const u = currentUser(); if (!u || !window._reminderPhoto) return;
+  const u = photoUser(); if (!u || !window._reminderPhoto) return;
   u.avatar = window._reminderPhoto; u.profileReminderShown = true;
   saveDB(); window._reminderPhoto = null;
   closeModal(); toast('Foto de perfil salva!', 'success'); refreshAuthUI();
 }
 function dismissProfileReminder() {
-  const u = currentUser(); if (u) { u.profileReminderShown = true; saveDB(); }
+  const u = photoUser();
+  if (u && !u.avatar) {
+    u.profileReminderShown = true;
+    if (u.role !== 'admin') u.photoSnoozes = Math.min(PHOTO_SNOOZE_LIMIT, (Number(u.photoSnoozes) || 0) + 1);
+    saveDB();
+  }
   closeModal();
 }

@@ -207,6 +207,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   }, 60 * 1000);
   // vaga da lista de espera que abre por tempo (prioridade do 1º da fila venceu)
   setInterval(() => { if (currentUser() && isSynced() && !document.hidden) checkAnnouncements(); }, 5 * 60 * 1000);
+  // v11.36: lembrete da foto também para quem deixa a aba aberta por dias (regra de 12 h em auth.js)
+  const photoCheck = () => { if (currentUser() && isSynced() && !document.hidden && currentView !== 'painel' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) maybeShowPhotoReminder(); };
+  setInterval(photoCheck, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(photoCheck, 1500); });
   window.matchMedia('(max-width: 720px)').addEventListener?.('change', e => { if (e.matches && calView === 'month') { calView = 'agenda'; calDate = new Date(); if (currentView === 'calendar') renderCalendar(); } });
   window.addEventListener('resize', debounce(fitNav, 120));
 

@@ -73,7 +73,12 @@ service cloud.firestore {
                             && request.resource.data.diff(resource.data).affectedKeys()
                                .hasOnly(['name', 'advisor', 'institution', 'avatar', 'profileReminderShown',
                                          'lastLoginAt', 'rulesAcceptedAt', 'incomplete', 'seenAnnouncements',
-                                         'email', 'phone', 'category'])
+                                         'email', 'phone', 'category', 'photoSnoozes', 'photoRemindedAt'])
+                            // lembrete da foto (v11.36): o contador de "Mais tarde" só aumenta
+                            && request.resource.data.get('photoSnoozes', 0) is int
+                            && request.resource.data.get('photoSnoozes', 0) >= resource.data.get('photoSnoozes', 0)
+                            && request.resource.data.get('photoSnoozes', 0) <= 10
+                            && request.resource.data.get('photoRemindedAt', 0) is int
                             // vínculo: só quem ainda não tem um (cadastro incompleto) e sem "Graduação com vínculo"
                             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['category'])
                                 || (resource.data.get('category', '') == ''

@@ -31,6 +31,11 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.36 (21/12/2026) — foto de perfil: lembrete a cada 12 h e bloqueio após 3 adiamentos
+- O lembrete aparece no máximo uma vez a cada 12 horas, também para quem deixa a aba aberta (checagem a cada 5 min e ao voltar para a aba).
+- Cada "Mais tarde" é contado no banco (`users.photoSnoozes`, vale em qualquer aparelho; as regras só deixam o número subir) e o lembrete mostra quantos adiamentos restam.
+- Depois de 3 adiamentos, uma tela de bloqueio ("Foto de perfil obrigatória", essencial para a identificação no laboratório) só libera o sistema quando a foto é salva; a única outra opção é Sair. A coordenação não é bloqueada.
+
 ### v11.35 (19/12/2026) — notificações pelo Firebase Cloud Messaging + Google Apps Script
 - Motivo: o GitHub rodava a tarefa agendada só a cada 2–3 horas (não a cada 5 min), então os avisos chegavam muito atrasados.
 - Agora o site gera um token do **Firebase Cloud Messaging** (grátis) com a chave "Certificados push da Web" do console (`FCM_VAPID_KEY` em `public/js/push.js`) e grava em `pushSubs/{hash}` = { userId, token, device, updatedAt }.
