@@ -309,6 +309,11 @@ async function storePhoto(dataUrl) {
   const pid = uid('ph');
   await fb.fs.collection('photos').doc(pid).set({ data: dataUrl, owner: fb.auth.currentUser.uid, createdAt: Date.now() });
   photoCachePut(pid, dataUrl);
+  // v11.37: miniatura junto (listas e cartões baixam só ela)
+  try {
+    const t = await makeThumb(dataUrl);
+    if (t) { thumbCachePut(pid, t); await fb.fs.collection('thumbs').doc(pid).set({ data: t, createdAt: Date.now() }); }
+  } catch (e) { console.warn('Miniatura', pid, e.code || e); }
   return 'photo:' + pid;
 }
 
@@ -328,44 +333,136 @@ async function _writeUser(data) {
   _sync.legacyContact.delete(id);
 }
 
-/* ---------- Fotos sob demanda (com cache no aparelho) ---------- */
-const _photoMem = new Map(), _photoLoading = new Set();
+/* ---------- Fotos sob demanda ----------
+   v11.37: listas, cartões e avatares usam a MINIATURA (thumbs/{pid}, até 400 px, ~25 KB), guardada no aparelho
+   (localStorage "t:<pid>"); a foto original (photos/{pid}, 150–250 KB) só é baixada quando aparece grande ou é
+   ampliada, e fica só na memória. Antes as originais iam para o localStorage, que no celular enche com ~30 fotos —
+   aí tudo era baixado de novo a cada visita e as imagens demoravam ou ficavam em branco.
+   Se a miniatura ainda não existe, o aparelho baixa a original, gera a miniatura e (equipe ou dono da foto) grava. */
+const _photoMem = new Map(), _thumbMem = new Map(), _photoLoading = new Set();
 const PHOTO_PLACEHOLDER = 'assets/blank.gif';
-function photoCachePut(pid, data) {
-  _photoMem.set(pid, data);
-  try { localStorage.setItem('ph:' + pid, data); } catch (_) { /* cache cheio: fica só na memória */ }
+const THUMB_MAX = 400, THUMB_Q = 0.72;
+const _DATA_IMG = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
+function _lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function _lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
+function purgeLegacyPhotoCache() {
+  try { Object.keys(localStorage).filter(k => k.startsWith('ph:')).forEach(k => localStorage.removeItem(k)); } catch (_) {}
 }
-function photoCacheGet(pid) {
-  if (_photoMem.has(pid)) return _photoMem.get(pid);
-  try { const v = localStorage.getItem('ph:' + pid); if (v) { _photoMem.set(pid, v); return v; } } catch (_) {}
+// uma vez por aparelho: as originais antigas saem do localStorage para dar lugar às miniaturas
+if (_lsGet('labemePhotoCache') !== '2') { purgeLegacyPhotoCache(); _lsSet('labemePhotoCache', '2'); }
+
+function photoCachePut(pid, data) { _photoMem.set(pid, data); }
+function photoCacheGet(pid) { return _photoMem.get(pid) || null; }
+function thumbCachePut(pid, data) {
+  _thumbMem.set(pid, data);
+  if (!_lsSet('t:' + pid, data)) { purgeLegacyPhotoCache(); _lsSet('t:' + pid, data); }
+}
+function thumbCacheGet(pid) {
+  if (_thumbMem.has(pid)) return _thumbMem.get(pid);
+  const v = _lsGet('t:' + pid);
+  if (v) { _thumbMem.set(pid, v); return v; }
   return null;
 }
-// Chamado por safeImg: devolve a foto se já está no aparelho; senão um marcador e busca em segundo plano
-function photoSrc(pid) {
-  const hit = photoCacheGet(pid);
-  if (hit) return hit;
-  if (fb && fb.auth.currentUser && !_photoLoading.has(pid)) {
-    _photoLoading.add(pid);
-    fb.fs.collection('photos').doc(pid).get().then(snap => {
-      const d = snap.exists ? snap.data().data : null;
-      if (typeof d === 'string' && /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(d)) {
-        photoCachePut(pid, d);
-        document.querySelectorAll(`img[src="${PHOTO_PLACEHOLDER}?pid=${pid}"]`).forEach(img => { img.src = d; });
-      }
-    }).catch(e => console.warn('Foto', pid, e.code || e)).finally(() => _photoLoading.delete(pid));
+function makeThumb(dataUrl) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const sc = Math.min(1, THUMB_MAX / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+        const out = c.toDataURL('image/jpeg', THUMB_Q);
+        resolve(out.length < dataUrl.length ? out : dataUrl.startsWith('data:image/jpeg') && dataUrl.length <= 150000 ? dataUrl : out);
+      } catch (_) { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+async function _fetchOriginal(pid) {
+  const snap = await fb.fs.collection('photos').doc(pid).get();
+  const d = snap.exists ? snap.data() : null;
+  return d && typeof d.data === 'string' && _DATA_IMG.test(d.data) ? { data: d.data, owner: d.owner } : null;
+}
+async function loadThumb(pid) {
+  const hit = thumbCacheGet(pid); if (hit) return hit;
+  try {
+    const s = await fb.fs.collection('thumbs').doc(pid).get();
+    const d = s.exists ? s.data().data : null;
+    if (typeof d === 'string' && _DATA_IMG.test(d)) { thumbCachePut(pid, d); return d; }
+  } catch (_) { /* sem miniatura acessível: gera a partir da original */ }
+  const orig = photoCacheGet(pid) ? { data: photoCacheGet(pid) } : await _fetchOriginal(pid);
+  if (!orig) return null;
+  photoCachePut(pid, orig.data);
+  const t = await makeThumb(orig.data);
+  if (!t) return orig.data;
+  thumbCachePut(pid, t);
+  const me = fb.auth.currentUser && fb.auth.currentUser.uid;
+  if (me && (_isStaffRole() || orig.owner === me)) fb.fs.collection('thumbs').doc(pid).set({ data: t, createdAt: Date.now() }).catch(() => {});
+  return t;
+}
+function _isStaffRole() { try { const u = typeof realCurrentUser === 'function' ? realCurrentUser() : currentUser(); return !!u && (u.role === 'admin' || u.role === 'technician'); } catch (_) { return false; } }
+function _fillPlaceholders(pid, kind, data) {
+  document.querySelectorAll(`img[src="${PHOTO_PLACEHOLDER}?${kind}=${pid}"]`).forEach(img => { img.src = data; });
+}
+// Chamado por safeImg: devolve a imagem se já está no aparelho; senão um marcador e busca em segundo plano.
+// full = foto original (telas de detalhe); padrão = miniatura (listas, cartões, avatares).
+function photoSrc(pid, full = false) {
+  const thumb = thumbCacheGet(pid);
+  if (!full && thumb) return thumb;
+  const orig = photoCacheGet(pid); if (orig) return orig;
+  if (full && thumb) {
+    // tela de detalhe: mostra a miniatura na hora e troca pela original quando ela chega (só dentro da janela)
+    if (fb && fb.auth.currentUser && !_photoLoading.has('f' + pid)) {
+      _photoLoading.add('f' + pid);
+      loadPhotoNow(pid).then(d => {
+        if (d) document.querySelectorAll('#modalOverlay img').forEach(img => { if (img.getAttribute('src') === thumb) img.src = d; });
+      }).finally(() => _photoLoading.delete('f' + pid));
+    }
+    return thumb;
   }
-  return `${PHOTO_PLACEHOLDER}?pid=${pid}`;
+  const kind = full ? 'f' : 't', key = kind + pid;
+  if (fb && fb.auth.currentUser && !_photoLoading.has(key)) {
+    _photoLoading.add(key);
+    (full ? loadPhotoNow(pid) : loadThumb(pid))
+      .then(d => { if (d) _fillPlaceholders(pid, kind, d); })
+      .catch(e => console.warn('Foto', pid, e.code || e))
+      .finally(() => _photoLoading.delete(key));
+  }
+  return `${PHOTO_PLACEHOLDER}?${kind}=${pid}`;
 }
 
-/* Foto já carregada (para ampliar): usa o cache ou busca agora */
+/* Foto original (para mostrar grande ou ampliar): memória ou busca agora */
 async function loadPhotoNow(pid) {
   const hit = photoCacheGet(pid); if (hit) return hit;
   try {
-    const snap = await fb.fs.collection('photos').doc(pid).get();
-    const d = snap.exists ? snap.data().data : null;
-    if (typeof d === 'string' && /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(d)) { photoCachePut(pid, d); return d; }
+    const o = await _fetchOriginal(pid);
+    if (o) { photoCachePut(pid, o.data); return o.data; }
   } catch (e) { console.warn('Foto', pid, e.code || e); }
   return '';
+}
+
+/* Coordenação: gera as miniaturas que faltam (rodar uma vez no console: buildMissingThumbs()) */
+async function buildMissingThumbs() {
+  const refs = new Set();
+  const add = v => { if (typeof v === 'string' && /^photo:[A-Za-z0-9_-]{1,64}$/.test(v)) refs.add(v.slice(6)); };
+  (window.db.resources || []).forEach(r => add(r.photo));
+  (window.db.stock || []).forEach(x => add(x.photo));
+  (window.db.users || []).forEach(u => add(u.avatar));
+  (window.db.maintenance || []).forEach(m => add(m.photo));
+  let made = 0, had = 0, fail = 0;
+  for (const pid of refs) {
+    try {
+      const s = await fb.fs.collection('thumbs').doc(pid).get();
+      if (s.exists) { had++; continue; }
+      const o = await _fetchOriginal(pid); if (!o) { fail++; continue; }
+      const t = await makeThumb(o.data); if (!t) { fail++; continue; }
+      await fb.fs.collection('thumbs').doc(pid).set({ data: t, createdAt: Date.now() });
+      thumbCachePut(pid, t); made++;
+    } catch (e) { fail++; console.warn('Miniatura', pid, e.code || e); }
+  }
+  return { fotos: refs.size, criadas: made, jaExistiam: had, falhas: fail };
 }
 
 let _lastWriteErr = 0;

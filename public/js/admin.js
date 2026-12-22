@@ -144,7 +144,7 @@ function openResourceModal(id) {
   const groups = [...new Set(window.db.resources.map(x => x.group).filter(Boolean))].sort();
   const locations = [...new Set(window.db.resources.map(x => x.location).filter(Boolean))].sort();
   window._resourcePhotoData = r.photo || null; window._resourcePhotoOriginal = null;
-  const img = safeImg(r.photo);
+  const img = safeImg(r.photo, true);
   const chk = (idf, val, title, help) => `<label class="checkbox-field"><input type="checkbox" id="${idf}" ${val ? 'checked' : ''}><div class="cf-text"><strong>${title}</strong>${help}</div></label>`;
   openModal(`
     <div class="modal-head"><div><div class="modal-title">${id ? 'Editar' : 'Adicionar'} recurso</div></div>

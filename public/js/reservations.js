@@ -642,8 +642,8 @@ function showResDetail(id) {
   const staff = canApproveReservations();
   const isOwner = me && me.id === r.userId;
   const future = resEnd(r) >= todayISO();
-  const img = safeImg(res?.photo);
-  const retImg = safeImg(r.returnPhoto);
+  const img = safeImg(res?.photo, true);
+  const retImg = safeImg(r.returnPhoto, true);
 
   const actions = [];
   if (me && u && me.id !== u.id) actions.push(`<button class="btn" onclick="closeModal();openConversation('${u.id}');showView('messages')">${icon('chat', 16)} Mensagem</button>`);
@@ -703,7 +703,7 @@ function openReturnPhotoModal(id) {
   const r = getReservation(id); if (!r) return;
   window._returnPhotoData = null;
   const editing = r.status === 'awaiting_return';
-  const cur = editing ? safeImg(r.returnPhoto) : '';
+  const cur = editing ? safeImg(r.returnPhoto, true) : '';
   openModal(`
     <div class="modal-head">
       <div><div class="modal-title">${editing ? 'Trocar foto de devolução' : 'Foto de devolução'}</div><div class="modal-sub">${escapeHtml(resLabel(r))}</div></div>

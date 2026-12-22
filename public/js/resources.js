@@ -117,7 +117,7 @@ function playEquipVideo(rid) {
 
 function showResourceDetail(id) {
   const r = getResource(id); if (!r) return;
-  const img = safeImg(r.photo);
+  const img = safeImg(r.photo, true);
   const today = todayISO();
   const next = window.db.reservations.filter(x => x.resourceId === id && ACTIVE_STATUSES.includes(x.status) && resEnd(x) >= today)
     .sort((a, b) => (a.date + reservationRange(a).start).localeCompare(b.date + reservationRange(b).start)).slice(0, 6);

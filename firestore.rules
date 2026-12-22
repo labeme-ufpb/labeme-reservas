@@ -106,6 +106,17 @@ service cloud.firestore {
     }
 
     /* ---------- Fotos (no lugar do Cloud Storage, para ficar no plano gratuito) ---------- */
+    // v11.37: miniaturas (até 400 px, JPEG) usadas nas listas; criadas pela equipe ou pelo dono da foto original
+    match /thumbs/{pid} {
+      allow read: if active();
+      allow create, update: if active() && validId(pid)
+                    && request.resource.data.keys().hasOnly(['data', 'createdAt'])
+                    && request.resource.data.data is string
+                    && request.resource.data.data.size() <= 150000
+                    && request.resource.data.data.split(',')[0] == 'data:image/jpeg;base64'
+                    && (isStaff() || get(/databases/$(database)/documents/photos/$(pid)).data.owner == request.auth.uid);
+      allow delete: if isAdmin();
+    }
     match /photos/{pid} {
       allow read: if active();
       allow create: if active() && validId(pid)

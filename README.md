@@ -31,6 +31,11 @@ A coordenação é definida pelo campo `role: "admin"` do documento `users/{uid}
 
 ## Histórico
 
+### v11.37 (22/12/2026) — fotos mais leves (miniaturas)
+- Problema: as fotos originais (estoque ~250 KB, equipamentos ~165 KB; ~16 MB no total) eram guardadas no localStorage, que no celular enche com ~30 fotos. Daí em diante cada visita baixava tudo de novo e as imagens demoravam ou ficavam em branco.
+- Agora listas, cartões, avatares e o Painel usam miniaturas (`thumbs/{pid}`, até 400 px, JPEG ~25 KB — de 15,2 MB para 2,3 MB nas fotos atuais), guardadas no aparelho (`localStorage "t:<pid>"`). A original só é baixada nas telas de detalhe e ao ampliar (mostra a miniatura na hora e troca pela original), e fica só na memória. O cache antigo de originais (`ph:`) é apagado uma vez por aparelho.
+- Foto nova já grava a miniatura junto. Se faltar miniatura, o aparelho gera a partir da original; equipe ou dono da foto gravam no servidor (`firestore.rules`: `thumbs` criadas por equipe ou pelo dono da original). `buildMissingThumbs()` (console, coordenação) gera as que faltam.
+
 ### v11.36 (21/12/2026) — foto de perfil: lembrete a cada 12 h e bloqueio após 3 adiamentos
 - O lembrete aparece no máximo uma vez a cada 12 horas, também para quem deixa a aba aberta (checagem a cada 5 min e ao voltar para a aba).
 - Cada "Mais tarde" é contado no banco (`users.photoSnoozes`, vale em qualquer aparelho; as regras só deixam o número subir) e o lembrete mostra quantos adiamentos restam.

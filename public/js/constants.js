@@ -5,7 +5,7 @@
 /* Versão do sistema: tem de ser igual a window.APP_BUILD no index.html.
    Se o navegador abriu uma página antiga guardada em cache (com scripts novos),
    recarrega uma vez buscando a página atualizada. */
-const APP_BUILD = '11.36';
+const APP_BUILD = '11.37';
 (function checkBuild() {
   try {
     if (window.APP_BUILD === APP_BUILD) {
@@ -379,12 +379,13 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"'`]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;' }[c]));
 }
 // Só aceita imagens embutidas (data:image/…), arquivos da pasta assets/, fotos da coleção photos ou links antigos do Storage
-function safeImg(src) {
+function safeImg(src, full = false) {
   if (!src || typeof src !== 'string') return '';
   if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(src)) return src;
   if (/^assets\/[\w\-./]+\.(jpe?g|png|webp|gif)$/i.test(src)) return src;
   // Foto guardada na coleção photos (carregada sob demanda e mantida em cache no aparelho)
-  if (/^photo:[A-Za-z0-9_-]{1,64}$/.test(src)) return typeof photoSrc === 'function' ? photoSrc(src.slice(6)) : '';
+  // v11.37: miniatura por padrão; full = original (telas de detalhe)
+  if (/^photo:[A-Za-z0-9_-]{1,64}$/.test(src)) return typeof photoSrc === 'function' ? photoSrc(src.slice(6), full) : '';
   // Fotos enviadas ao Cloud Storage do projeto (link com token de acesso)
   if (/^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[\w.\-]+\/o\/[^"'<>\s]+$/.test(src)) return src;
   return '';
@@ -515,19 +516,27 @@ function openImageViewer(src, caption = '') {
 }
 async function viewAvatar(uid) {
   const u = getUser(uid); if (!u || !u.avatar) return;
-  let src = safeImg(u.avatar);
-  if (/^photo:/.test(u.avatar) && (!src || src.startsWith('assets/blank.gif'))) src = await loadPhotoNow(u.avatar.slice(6));
-  if (!src) return toast('A foto ainda está carregando. Tente de novo em instantes.', 'info');
-  openImageViewer(src, u.name);
+  openPhotoViewer(u.avatar, u.name);
 }
 
+/* v11.37: abre na hora com a miniatura (se já está no aparelho) e troca pela original quando ela chega */
+async function openPhotoViewer(ref, caption) {
+  if (!/^photo:/.test(ref)) { const s = safeImg(ref, true); if (s) openImageViewer(s, caption); return; }
+  const pid = ref.slice(6);
+  const ready = typeof photoCacheGet === 'function' && photoCacheGet(pid);
+  if (ready) return openImageViewer(ready, caption);
+  const thumb = typeof thumbCacheGet === 'function' && thumbCacheGet(pid);
+  if (thumb) openImageViewer(thumb, caption);
+  const full = await loadPhotoNow(pid);
+  const im = document.querySelector('#imgViewer figure img');
+  if (full && im) im.src = full;
+  else if (full && !thumb) openImageViewer(full, caption);
+  else if (!full && !thumb) toast('Não foi possível carregar a foto. Verifique a internet e tente de novo.', 'error');
+}
 /* v11.28: ampliar a foto do equipamento/espaço e do material do estoque (como a foto do usuário) */
 async function viewPhotoRef(ref, caption) {
   if (!ref) return;
-  let src = safeImg(ref);
-  if (/^photo:/.test(ref) && (!src || src.startsWith('assets/blank.gif'))) src = await loadPhotoNow(ref.slice(6));
-  if (!src) return toast('A foto ainda está carregando. Tente de novo em instantes.', 'info');
-  openImageViewer(src, caption);
+  openPhotoViewer(ref, caption);
 }
 function viewResourcePhoto(id) { const r = getResource(id); if (r) viewPhotoRef(r.photo, r.name); }
 function viewStockPhoto(id) { const it = (window.db.stock || []).find(x => x.id === id); if (it) viewPhotoRef(it.photo, it.name); }

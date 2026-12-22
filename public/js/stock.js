@@ -270,7 +270,7 @@ function showStockDetail(id) {
       <button class="modal-close" onclick="closeModal()" aria-label="Fechar">${icon('x')}</button>
     </div>
     <div class="modal-body">
-      ${safeImg(item.photo) ? zoomPhotoBtn(`<img src="${safeImg(item.photo)}" alt="" style="width:100%;max-height:300px;object-fit:contain;border-radius:6px;background:var(--paper-warm);display:block;">`, `viewStockPhoto('${item.id}')`, `Ampliar foto de ${item.name || 'material'}`).replace('class="photo-zoom"', 'class="photo-zoom block" style="margin-bottom:16px"') : ''}
+      ${safeImg(item.photo) ? zoomPhotoBtn(`<img src="${safeImg(item.photo, true)}" alt="" style="width:100%;max-height:300px;object-fit:contain;border-radius:6px;background:var(--paper-warm);display:block;">`, `viewStockPhoto('${item.id}')`, `Ampliar foto de ${item.name || 'material'}`).replace('class="photo-zoom"', 'class="photo-zoom block" style="margin-bottom:16px"') : ''}
       <dl class="res-meta">
         <div><dt>Tipo</dt><dd>${escapeHtml(item.type || '—')}</dd></div>
         <div><dt>Localização</dt><dd>${item.location ? storageChip(item.location) : '—'}</dd></div>
@@ -337,7 +337,7 @@ function openStockModal(id, asEmpty = false) {
           <input type="file" id="stockPhotoInput" accept="image/*" onchange="onStockPhotoChange(event)">
           <div id="stockPhotoText">${item.photo ? '✓ Foto carregada — clique para trocar' : '📷 Clique para adicionar uma foto'}</div>
         </label>
-        <img id="stockPhotoPreview" class="file-preview crop-preview-sq" src="${safeImg(item.photo)}" style="${item.photo?'':'display:none;'}" alt="Prévia">
+        <img id="stockPhotoPreview" class="file-preview crop-preview-sq" src="${safeImg(item.photo, true)}" style="${item.photo?'':'display:none;'}" alt="Prévia">
         <button type="button" class="btn small" id="stockPhotoAdjust" onclick="adjustCurrentStockPhoto()" ${item.photo ? '' : 'hidden'} style="margin-top:8px;">${icon('edit', 15)} Ajustar enquadramento</button>
         <div class="field-help">Depois de escolher a foto, você ajusta o enquadramento e pode girá-la.</div>
       </div>
